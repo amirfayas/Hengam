@@ -1,0 +1,96 @@
+name: Build & Release Hengam Portable
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'latest.json'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Read version from package.json
+        id: meta
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json | ConvertFrom-Json
+          $ver = $pkg.version
+          $tag = "v$ver"
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Check if release tag already exists
+        id: check_tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $exists = gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            echo "exists=true" >> $env:GITHUB_OUTPUT
+          } else {
+            echo "exists=false" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Install dependencies and Electron builder
+        if: steps.check_tag.outputs.exists == 'false'
+        run: |
+          npm install --legacy-peer-deps
+          npm install -D electron electron-builder --legacy-peer-deps
+
+      - name: Build Portable EXE
+        if: steps.check_tag.outputs.exists == 'false'
+        run: npm run build:exe
+
+      - name: Compute SHA-256 and update latest.json
+        if: steps.check_tag.outputs.exists == 'false'
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $exe = "release\Hengam-Portable-$ver.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          $repo = "${{ github.repository }}"
+          $manifest = Get-Content latest.json | ConvertFrom-Json
+          $manifest.version = $ver
+          $manifest.releaseDate = (Get-Date -Format "yyyy-MM-dd")
+          $manifest.downloadUrl = "https://github.com/$repo/releases/download/$tag/Hengam-Portable-$ver.exe"
+          $manifest.sha256 = $hash
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path latest.json -Encoding UTF8
+
+      - name: Publish GitHub Release
+        if: steps.check_tag.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $exe = "release\Hengam-Portable-$ver.exe"
+          gh release create $tag $exe --title "Hengam $tag" --notes "Automated portable release $tag"
+
+      - name: Commit updated latest.json
+        if: steps.check_tag.outputs.exists == 'false'
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add latest.json
+          git commit -m "chore: update latest.json for v${{ steps.meta.outputs.version }}"
+          git push

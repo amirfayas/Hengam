@@ -29,6 +29,7 @@ function createWindow() {
     minWidth: 420,
     minHeight: 580,
     title: 'هنگام | Hengam',
+    icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     backgroundColor: '#0B0F17',
     webPreferences: {

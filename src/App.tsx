@@ -227,7 +227,10 @@ export default function App() {
   // Silent Background GitHub Update Check
   const runUpdateCheck = useCallback(async (): Promise<UpdateCheckResult> => {
     const res = await checkGithubUpdate(settings.githubRepo);
-    if (res.status === 'update-available' && res.manifest) {
+    const isDesktop = Boolean(
+      (window as unknown as { hengamDesktop?: { isDesktop?: boolean } }).hengamDesktop?.isDesktop
+    );
+    if (!isDesktop && res.status === 'update-available' && res.manifest) {
       const notes =
         lang === 'fa'
           ? res.manifest.notesFa || res.manifest.notesEn
@@ -248,6 +251,9 @@ export default function App() {
     const timer = window.setTimeout(() => {
       runUpdateCheck();
     }, 4500);
+    const periodicTimer = window.setInterval(() => {
+      runUpdateCheck();
+    }, 30 * 60 * 1000);
 
     // Electron Portable IPC update completion listener
     const desktopBridge = (window as unknown as {
@@ -269,6 +275,7 @@ export default function App() {
 
     return () => {
       window.clearTimeout(timer);
+      window.clearInterval(periodicTimer);
       unsub?.();
     };
   }, [lang, pushNotification, runUpdateCheck, settings.autoCheckUpdates, t.updateCompletedBody, t.updateCompletedTitle]);
