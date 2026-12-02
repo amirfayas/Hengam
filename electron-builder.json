@@ -1,0 +1,26 @@
+{
+  "appId": "com.amiralmasi.hengam",
+  "productName": "Hengam",
+  "copyright": "Amirreza Almasi (Amir)",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "artifactName": "Hengam-Portable-${version}.exe"
+  },
+  "portable": {
+    "splashImage": null,
+    "unpackDirName": "Hengam"
+  }
+}

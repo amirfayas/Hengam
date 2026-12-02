@@ -1,0 +1,386 @@
+import React from 'react';
+import {
+  AppSettings,
+  CalendarEvent,
+  CalendarViewMode,
+  CustomOccasion,
+} from '../types/calendar';
+import {
+  buildJalaliMonthGrid,
+  buildWeekDays,
+  formatGregorianCompact,
+  formatHijriCompact,
+  isoToJalali,
+  MonthCell,
+} from '../utils/calendars';
+import { getHolidaysForDate, isIranFridayHoliday } from '../data/holidays';
+import {
+  localizeDigits,
+  TRANSLATIONS,
+  WEEKDAYS_EN_FULL,
+  WEEKDAYS_EN_SHORT,
+  WEEKDAYS_FA_FULL,
+  WEEKDAYS_FA_SHORT,
+} from '../i18n/translations';
+import { CategoryIcon, PlusIcon } from './Icons';
+
+interface CalendarGridProps {
+  viewMode: CalendarViewMode;
+  viewYear: number;
+  viewMonth: number;
+  selectedIso: string;
+  todayIso: string;
+  events: CalendarEvent[];
+  customOccasions: CustomOccasion[];
+  settings: AppSettings;
+  onSelectDate: (iso: string) => void;
+  onQuickCreateAtHour?: (iso: string, hour: number) => void;
+  onEditEvent: (ev: CalendarEvent) => void;
+}
+
+export const CalendarGrid: React.FC<CalendarGridProps> = ({
+  viewMode,
+  viewYear,
+  viewMonth,
+  selectedIso,
+  todayIso,
+  events,
+  customOccasions,
+  settings,
+  onSelectDate,
+  onQuickCreateAtHour,
+  onEditEvent,
+}) => {
+  const lang = settings.language;
+  const t = TRANSLATIONS[lang];
+
+  const eventsByDate = React.useMemo(() => {
+    const map = new Map<string, CalendarEvent[]>();
+    for (const ev of events) {
+      const list = map.get(ev.dateIso) || [];
+      list.push(ev);
+      map.set(ev.dateIso, list);
+    }
+    for (const [, list] of map) {
+      list.sort((a, b) => a.startTime.localeCompare(b.startTime));
+    }
+    return map;
+  }, [events]);
+
+  const getCustomOccasionsForCell = (cell: MonthCell) => {
+    return customOccasions.filter((occ) => {
+      if (occ.calendarType === 'jalali') {
+        return occ.month === cell.jalali.jm && occ.day === cell.jalali.jd;
+      }
+      return occ.month === cell.gregorian.gm && occ.day === cell.gregorian.gd;
+    });
+  };
+
+  const weekdayOrder = settings.weekStartsOnSaturday
+    ? [0, 1, 2, 3, 4, 5, 6]
+    : [2, 3, 4, 5, 6, 0, 1];
+
+  if (viewMode === 'month') {
+    const cells = buildJalaliMonthGrid(viewYear, viewMonth, settings.weekStartsOnSaturday);
+
+    return (
+      <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        {/* Weekday header */}
+        <div className="grid grid-cols-7 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60">
+          {weekdayOrder.map((satIdx) => {
+            const full = lang === 'fa' ? WEEKDAYS_FA_FULL[satIdx] : WEEKDAYS_EN_FULL[satIdx];
+            const short = lang === 'fa' ? WEEKDAYS_FA_SHORT[satIdx] : WEEKDAYS_EN_SHORT[satIdx];
+            const isFri = satIdx === 6;
+            return (
+              <div
+                key={satIdx}
+                className={`py-2.5 text-center text-xs font-medium ${
+                  isFri ? 'text-[var(--holiday-text)]' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <span className="hidden sm:inline">{full}</span>
+                <span className="sm:hidden">{short}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Month Cells */}
+        <div className="grid flex-1 grid-cols-7 auto-rows-fr">
+          {cells.map((cell) => {
+            const isToday = cell.iso === todayIso;
+            const isSelected = cell.iso === selectedIso;
+            const holidays = getHolidaysForDate(cell.iso, settings.holidayOriginsEnabled);
+            const hasOfficial = holidays.some((h) => h.isOfficialHoliday) || isIranFridayHoliday(cell.iso);
+            const hasObservance = holidays.length > 0 && !hasOfficial;
+            const dayEvents = eventsByDate.get(cell.iso) || [];
+            const dayOccasions = getCustomOccasionsForCell(cell);
+
+            return (
+              <button
+                key={cell.iso}
+                type="button"
+                onClick={() => onSelectDate(cell.iso)}
+                className={`group relative flex min-h-[76px] sm:min-h-[96px] lg:min-h-[106px] flex-col justify-between border-b border-e border-[var(--border-hairline)] p-1.5 sm:p-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring-focus)] ${
+                  isSelected
+                    ? 'bg-[var(--accent-soft)]'
+                    : hasOfficial && cell.isCurrentMonth
+                    ? 'bg-[var(--holiday-bg)]/40 hover:bg-[var(--holiday-bg)]/70'
+                    : 'hover:bg-[var(--bg-subtle)]/70'
+                } ${!cell.isCurrentMonth ? 'opacity-40' : ''}`}
+              >
+                {/* Top Row: Jalali day + Secondary dates */}
+                <div className="flex w-full items-start justify-between gap-1">
+                  <span
+                    className={`tabular-nums inline-flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[13px] sm:text-sm font-semibold ${
+                      isToday
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                        : hasOfficial
+                        ? 'text-[var(--holiday-text)]'
+                        : 'text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {localizeDigits(cell.jalali.jd, lang)}
+                  </span>
+
+                  {(settings.showGregorian || settings.showHijri) && (
+                    <div className="hidden sm:flex flex-col items-end text-[10px] leading-tight text-[var(--text-muted)] tabular-nums">
+                      {settings.showGregorian && (
+                        <span>
+                          {cell.gregorian.gd === 1
+                            ? formatGregorianCompact(cell.iso, lang)
+                            : localizeDigits(cell.gregorian.gd, lang)}
+                        </span>
+                      )}
+                      {settings.showHijri && (
+                        <span>
+                          {cell.hijri.hd === 1
+                            ? formatHijriCompact(cell.iso, lang)
+                            : localizeDigits(cell.hijri.hd, lang)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Middle/Bottom: Compact Holiday & Event lines (max 2 lines on desktop, dots on xs) */}
+                <div className="mt-1 flex w-full flex-col gap-0.5 overflow-hidden">
+                  {holidays.slice(0, 1).map((h) => (
+                    <span
+                      key={h.id}
+                      className={`hidden md:block truncate text-[11px] leading-tight font-medium ${
+                        h.isOfficialHoliday
+                          ? 'text-[var(--holiday-text)]'
+                          : 'text-[var(--observance-text)]'
+                      }`}
+                    >
+                      {lang === 'fa' ? h.titleFa : h.titleEn}
+                    </span>
+                  ))}
+                  {dayOccasions.slice(0, 1).map((occ) => (
+                    <span
+                      key={occ.id}
+                      className="hidden md:block truncate text-[11px] leading-tight font-medium text-[var(--accent-primary)]"
+                    >
+                      {lang === 'fa' ? occ.titleFa : occ.titleEn}
+                    </span>
+                  ))}
+                  {dayEvents.slice(0, holidays.length > 0 ? 1 : 2).map((ev) => (
+                    <span
+                      key={ev.id}
+                      dir="auto"
+                      className="hidden md:block truncate rounded px-1 py-0.5 text-[11px] leading-tight bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                    >
+                      <span className="opacity-65 tabular-nums">
+                        {localizeDigits(ev.startTime, lang)}
+                      </span>{' '}
+                      {ev.title}
+                    </span>
+                  ))}
+
+                  {/* Compact mobile indicator bars */}
+                  <div className="flex items-center gap-1 md:hidden pt-0.5">
+                    {holidays.length > 0 && (
+                      <span
+                        className={`h-1.5 w-3 rounded-full ${
+                          hasOfficial ? 'bg-[var(--holiday-text)]' : 'bg-[var(--observance-text)]'
+                        }`}
+                      />
+                    )}
+                    {dayEvents.length > 0 && (
+                      <span className="h-1.5 w-3 rounded-full bg-[var(--accent-primary)]" />
+                    )}
+                    {hasObservance && holidays.length === 0 && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--observance-text)]" />
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (viewMode === 'week') {
+    const weekDays = buildWeekDays(selectedIso, settings.weekStartsOnSaturday);
+    return (
+      <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        {weekDays.map((cell) => {
+          const isToday = cell.iso === todayIso;
+          const isSelected = cell.iso === selectedIso;
+          const holidays = getHolidaysForDate(cell.iso, settings.holidayOriginsEnabled);
+          const hasOfficial = holidays.some((h) => h.isOfficialHoliday) || isIranFridayHoliday(cell.iso);
+          const dayEvents = eventsByDate.get(cell.iso) || [];
+          const weekdayLabel =
+            lang === 'fa' ? WEEKDAYS_FA_FULL[cell.weekdayIndex] : WEEKDAYS_EN_FULL[cell.weekdayIndex];
+
+          return (
+            <div
+              key={cell.iso}
+              onClick={() => onSelectDate(cell.iso)}
+              className={`flex min-h-[160px] lg:min-h-[420px] cursor-pointer flex-col border-b lg:border-b-0 border-e border-[var(--border-hairline)] p-3 transition-colors ${
+                isSelected ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-subtle)]/50'
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
+                <div>
+                  <div className={`text-xs font-medium ${hasOfficial ? 'text-[var(--holiday-text)]' : 'text-[var(--text-secondary)]'}`}>
+                    {weekdayLabel}
+                  </div>
+                  {(settings.showGregorian || settings.showHijri) && (
+                    <div className="mt-0.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+                      {settings.showGregorian && formatGregorianCompact(cell.iso, lang)}
+                      {settings.showGregorian && settings.showHijri && ' · '}
+                      {settings.showHijri && formatHijriCompact(cell.iso, lang)}
+                    </div>
+                  )}
+                </div>
+                <span
+                  className={`tabular-nums inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-sm font-semibold ${
+                    isToday
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                      : hasOfficial
+                      ? 'text-[var(--holiday-text)]'
+                      : 'text-[var(--text-primary)]'
+                  }`}
+                >
+                  {localizeDigits(cell.jalali.jd, lang)}
+                </span>
+              </div>
+
+              <div className="mt-2.5 flex flex-1 flex-col gap-1.5 overflow-y-auto">
+                {holidays.map((h) => (
+                  <div
+                    key={h.id}
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium ${
+                      h.isOfficialHoliday
+                        ? 'bg-[var(--holiday-bg)] text-[var(--holiday-text)]'
+                        : 'bg-[var(--observance-bg)] text-[var(--observance-text)]'
+                    }`}
+                  >
+                    {lang === 'fa' ? h.titleFa : h.titleEn}
+                  </div>
+                ))}
+
+                {dayEvents.map((ev) => (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEditEvent(ev);
+                    }}
+                    className="flex flex-col items-start rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2 text-start transition-colors hover:border-[var(--border-strong)]"
+                  >
+                    <div className="flex w-full items-center justify-between gap-1 text-[11px] text-[var(--text-muted)] tabular-nums">
+                      <span>{localizeDigits(`${ev.startTime}–${ev.endTime}`, lang)}</span>
+                      <CategoryIcon category={ev.category} className="w-3 h-3" />
+                    </div>
+                    <div dir="auto" className="mt-0.5 w-full truncate text-xs font-medium text-[var(--text-primary)]">
+                      {ev.title}
+                    </div>
+                  </button>
+                ))}
+
+                {dayEvents.length === 0 && holidays.length === 0 && (
+                  <div className="mt-4 text-center text-[11px] text-[var(--text-muted)]">
+                    —
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // Day Timeline View
+  const hours = Array.from({ length: 18 }, (_, i) => i + 6); // 06:00 .. 23:00
+  const selectedEvents = eventsByDate.get(selectedIso) || [];
+  const selectedJalali = isoToJalali(selectedIso);
+  const selectedHolidays = getHolidaysForDate(selectedIso, settings.holidayOriginsEnabled);
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 px-4 py-3">
+        <div>
+          <span className="text-sm font-semibold text-[var(--text-primary)]">
+            {localizeDigits(selectedJalali.jd, lang)}
+          </span>{' '}
+          <span className="text-xs text-[var(--text-secondary)]">
+            {selectedHolidays.map((h) => (lang === 'fa' ? h.titleFa : h.titleEn)).join(' · ')}
+          </span>
+        </div>
+        <div className="text-xs text-[var(--text-muted)] tabular-nums">
+          {localizeDigits(selectedEvents.length, lang)} {t.eventsCount}
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-hairline)]">
+        {hours.map((hour) => {
+          const hourPrefix = String(hour).padStart(2, '0');
+          const hourEvents = selectedEvents.filter((ev) => ev.startTime.startsWith(`${hourPrefix}:`));
+          return (
+            <div
+              key={hour}
+              className="group flex min-h-[54px] items-stretch hover:bg-[var(--bg-subtle)]/40"
+            >
+              <div className="w-16 shrink-0 border-e border-[var(--border-hairline)] px-3 py-2 text-xs text-[var(--text-muted)] tabular-nums">
+                {localizeDigits(`${hourPrefix}:00`, lang)}
+              </div>
+              <div className="flex flex-1 flex-wrap items-center gap-2 px-3 py-1.5">
+                {hourEvents.map((ev) => (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => onEditEvent(ev)}
+                    className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                  >
+                    <CategoryIcon category={ev.category} className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                    <span dir="auto">{ev.title}</span>
+                    <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                      {localizeDigits(`${ev.startTime}–${ev.endTime}`, lang)}
+                    </span>
+                  </button>
+                ))}
+                {onQuickCreateAtHour && (
+                  <button
+                    type="button"
+                    onClick={() => onQuickCreateAtHour(selectedIso, hour)}
+                    className="ms-auto opacity-0 group-hover:opacity-100 rounded-md px-2 py-1 text-[11px] text-[var(--text-muted)] transition-opacity hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                    aria-label={t.addEvent}
+                  >
+                    <PlusIcon className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

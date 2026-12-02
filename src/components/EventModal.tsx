@@ -1,0 +1,293 @@
+import React, { useMemo, useState } from 'react';
+import { AppSettings, CalendarEvent, EventCategory } from '../types/calendar';
+import { analyzeSchedulingConflicts } from '../utils/conflicts';
+import { formatJalaliFull, isoToJalali, jalaliToIso, jalaaliMonthLength } from '../utils/calendars';
+import { JALALI_MONTHS_EN, JALALI_MONTHS_FA, localizeDigits, TRANSLATIONS } from '../i18n/translations';
+import { CloseIcon } from './Icons';
+
+interface EventModalProps {
+  initialEvent?: CalendarEvent | null;
+  defaultDateIso: string;
+  defaultStartTime?: string;
+  existingEvents: CalendarEvent[];
+  settings: AppSettings;
+  onSave: (data: Omit<CalendarEvent, 'id' | 'createdAt'>, existingId?: string) => void;
+  onClose: () => void;
+}
+
+export const EventModal: React.FC<EventModalProps> = ({
+  initialEvent,
+  defaultDateIso,
+  defaultStartTime,
+  existingEvents,
+  settings,
+  onSave,
+  onClose,
+}) => {
+  const lang = settings.language;
+  const t = TRANSLATIONS[lang];
+
+  const initialIso = initialEvent?.dateIso || defaultDateIso;
+  const initJ = isoToJalali(initialIso);
+
+  const [title, setTitle] = useState(initialEvent?.title || '');
+  const [jy, setJy] = useState(initJ.jy);
+  const [jm, setJm] = useState(initJ.jm);
+  const [jd, setJd] = useState(initJ.jd);
+  const [startTime, setStartTime] = useState(initialEvent?.startTime || defaultStartTime || '10:00');
+  const [endTime, setEndTime] = useState(initialEvent?.endTime || '11:00');
+  const [category, setCategory] = useState<EventCategory>(initialEvent?.category || 'work');
+  const [reminderMinutes, setReminderMinutes] = useState<number>(initialEvent?.reminderMinutes ?? 15);
+  const [notes, setNotes] = useState(initialEvent?.notes || '');
+
+  const dateIso = useMemo(() => {
+    const maxDay = jalaaliMonthLength(jy, jm);
+    const safeDay = Math.min(maxDay, Math.max(1, jd));
+    return jalaliToIso(jy, jm, safeDay);
+  }, [jy, jm, jd]);
+
+  const conflictInfo = useMemo(
+    () =>
+      analyzeSchedulingConflicts(
+        { id: initialEvent?.id, dateIso, startTime, endTime },
+        existingEvents,
+        settings
+      ),
+    [dateIso, endTime, existingEvents, initialEvent?.id, settings, startTime]
+  );
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    onSave(
+      {
+        title: title.trim(),
+        dateIso,
+        startTime,
+        endTime,
+        category,
+        reminderMinutes,
+        notes: notes.trim() || undefined,
+      },
+      initialEvent?.id
+    );
+  };
+
+  const categories: EventCategory[] = ['work', 'personal', 'health', 'finance', 'occasion'];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-elevated)]"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            {initialEvent ? t.edit : t.addEvent}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t.close}
+            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+          >
+            <CloseIcon className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              {t.title}
+            </label>
+            <input
+              type="text"
+              dir="auto"
+              required
+              autoFocus
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+            />
+          </div>
+
+          {/* Jalali Date Picker */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">{t.date}</label>
+              <span className="text-[11px] text-[var(--text-muted)]">{formatJalaliFull(dateIso, lang)}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="number"
+                min={1}
+                max={jalaaliMonthLength(jy, jm)}
+                value={jd}
+                onChange={(e) => setJd(Number(e.target.value))}
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
+              />
+              <select
+                value={jm}
+                onChange={(e) => setJm(Number(e.target.value))}
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
+              >
+                {JALALI_MONTHS_FA.map((mFa, idx) => (
+                  <option key={mFa} value={idx + 1}>
+                    {lang === 'fa' ? mFa : JALALI_MONTHS_EN[idx]}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min={1380}
+                max={1450}
+                value={jy}
+                onChange={(e) => setJy(Number(e.target.value))}
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Time Range */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                {t.startTime}
+              </label>
+              <input
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                {t.endTime}
+              </label>
+              <input
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Smart Conflict & Holiday Alerts */}
+          {(conflictInfo.overlappingEvents.length > 0 || conflictInfo.isOfficialHoliday) && (
+            <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 text-xs">
+              {conflictInfo.isOfficialHoliday && (
+                <div className="text-[var(--holiday-text)]">
+                  <span className="font-semibold">{t.holidayWarning}</span>{' '}
+                  <span className="opacity-85">({conflictInfo.holidayTitles.join(' · ')})</span>
+                </div>
+              )}
+              {conflictInfo.overlappingEvents.length > 0 && (
+                <div className="space-y-1.5 text-[var(--observance-text)]">
+                  <div className="font-semibold">
+                    {t.conflictWarning}:{' '}
+                    {conflictInfo.overlappingEvents.map((e) => e.title).join('، ')}
+                  </div>
+                  {conflictInfo.suggestedStartTime && conflictInfo.suggestedEndTime && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[var(--text-secondary)]">
+                      <span>
+                        {t.suggestedSlot}:{' '}
+                        <strong className="tabular-nums text-[var(--text-primary)]">
+                          {localizeDigits(
+                            `${conflictInfo.suggestedStartTime} – ${conflictInfo.suggestedEndTime}`,
+                            lang
+                          )}
+                        </strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStartTime(conflictInfo.suggestedStartTime!);
+                          setEndTime(conflictInfo.suggestedEndTime!);
+                        }}
+                        className="rounded-md bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-primary)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)]"
+                      >
+                        {t.applySuggestion}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Category & Reminder */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                {t.category}
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as EventCategory)}
+                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {t.categories[cat]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                {t.reminder}
+              </label>
+              <select
+                value={reminderMinutes}
+                onChange={(e) => setReminderMinutes(Number(e.target.value))}
+                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
+              >
+                <option value={-1}>{t.reminderOptions.none}</option>
+                <option value={0}>{t.reminderOptions.atTime}</option>
+                <option value={15}>{t.reminderOptions.m15}</option>
+                <option value={30}>{t.reminderOptions.m30}</option>
+                <option value={60}>{t.reminderOptions.m60}</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              {t.notes}
+            </label>
+            <textarea
+              dir="auto"
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full resize-none rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+            >
+              {t.cancel}
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-[var(--accent-primary)] px-5 py-2 text-xs font-medium text-[var(--accent-contrast)] hover:opacity-90"
+            >
+              {t.save}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

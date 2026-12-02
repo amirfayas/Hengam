@@ -1,0 +1,6 @@
+{
+  "name": "هنگام | Hengam",
+  "description": "Minimalist bilingual Persian (Jalali) and Gregorian desktop calendar with dynamic holiday themes, weather, smart scheduling, and silent GitHub updates.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
