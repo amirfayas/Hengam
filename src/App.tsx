@@ -540,19 +540,6 @@ export default function App() {
     });
   };
 
-  const triggerPreviewUpdateNotification = () => {
-    pushNotification({
-      kind: 'update',
-      title: `${t.updateCompletedTitle} (v${localizeDigits('1.1.0', lang)})`,
-      message: t.updateCompletedBody,
-      releaseNotes:
-        lang === 'fa'
-          ? '• بهبود دقت مبدل تقویم قمری\n• بهینه‌سازی دانلود بی‌صدا از GitHub Releases\n• افزودن تم پویا و افکت‌های صوتی جدید'
-          : '• Enhanced lunar Hijri holiday accuracy\n• Optimized silent GitHub Releases binary swap\n• Refined seasonal dynamic themes and chimes',
-      durationMs: 8500,
-    });
-  };
-
   const monthHeading = `${
     lang === 'fa' ? JALALI_MONTHS_FA[viewMonth - 1] : JALALI_MONTHS_EN[viewMonth - 1]
   } ${localizeDigits(viewYear, lang)}`;
@@ -958,8 +945,6 @@ export default function App() {
           detectedTimezone={detectedTimezone}
           onUpdateSettings={updateSettings}
           onTestHolidayNotification={triggerPreviewHolidayNotification}
-          onTestUpdateNotification={triggerPreviewUpdateNotification}
-          onCheckUpdates={runUpdateCheck}
           onPlaySampleSound={() =>
             playMinimalSound('add', settings.soundEnabled, settings.soundVolume, false)
           }

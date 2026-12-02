@@ -126,7 +126,7 @@ export interface AppSettings {
     usInternational: boolean;
   };
   focusMode: boolean;
-  githubRepo: string; // e.g. amiralmasi/hengam-calendar
+  githubRepo: string; // e.g. amirfayas/Hengam
   autoCheckUpdates: boolean;
   weekStartsOnSaturday: boolean;
 }

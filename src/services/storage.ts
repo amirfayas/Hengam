@@ -36,7 +36,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     usInternational: true,
   },
   focusMode: false,
-  githubRepo: 'amiralmasi/hengam-calendar',
+  githubRepo: 'amirfayas/Hengam',
   autoCheckUpdates: true,
   weekStartsOnSaturday: true,
 };
@@ -54,10 +54,17 @@ export function loadPersistedState(): HengamPersistedState {
       };
     }
     const parsed = JSON.parse(raw) as Partial<HengamPersistedState>;
+    const savedRepo = parsed.settings?.githubRepo;
+    const migratedRepo =
+      !savedRepo || savedRepo === 'amiralmasi/hengam-calendar'
+        ? 'amirfayas/Hengam'
+        : savedRepo;
+
     return {
       settings: {
         ...DEFAULT_SETTINGS,
         ...(parsed.settings || {}),
+        githubRepo: migratedRepo,
         holidayOriginsEnabled: {
           ...DEFAULT_SETTINGS.holidayOriginsEnabled,
           ...(parsed.settings?.holidayOriginsEnabled || {}),

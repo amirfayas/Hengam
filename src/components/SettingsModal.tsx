@@ -8,9 +8,8 @@ import {
 } from '../types/calendar';
 import { DYNAMIC_THEME_CATALOG } from '../utils/themes';
 import { CITY_PRESETS, searchCityGeocoding } from '../services/weather';
-import { APP_VERSION, UpdateCheckResult } from '../services/updater';
-import { localizeDigits, TRANSLATIONS } from '../i18n/translations';
-import { CloseIcon, RefreshIcon } from './Icons';
+import { TRANSLATIONS } from '../i18n/translations';
+import { CloseIcon } from './Icons';
 
 interface SettingsModalProps {
   settings: AppSettings;
@@ -19,13 +18,11 @@ interface SettingsModalProps {
   detectedTimezone: string;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onTestHolidayNotification: () => void;
-  onTestUpdateNotification: () => void;
-  onCheckUpdates: () => Promise<UpdateCheckResult>;
   onPlaySampleSound: () => void;
   onClose: () => void;
 }
 
-type SettingsTab = 'general' | 'themes' | 'timeWeather' | 'notifications' | 'updates';
+type SettingsTab = 'general' | 'themes' | 'timeWeather' | 'notifications';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
@@ -34,8 +31,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   detectedTimezone,
   onUpdateSettings,
   onTestHolidayNotification,
-  onTestUpdateNotification,
-  onCheckUpdates,
   onPlaySampleSound,
   onClose,
 }) => {
@@ -44,28 +39,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [tab, setTab] = useState<SettingsTab>('general');
   const [cityQuery, setCityQuery] = useState('');
   const [cityResults, setCityResults] = useState<CityPreset[]>([]);
-  const [updateChecking, setUpdateChecking] = useState(false);
-  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
 
   const tabs: { id: SettingsTab; label: string }[] = [
     { id: 'general', label: t.settingsSections.general },
     { id: 'themes', label: t.settingsSections.themes },
     { id: 'timeWeather', label: t.settingsSections.timeWeather },
     { id: 'notifications', label: t.settingsSections.notifications },
-    { id: 'updates', label: t.settingsSections.updates },
   ];
 
   const handleCitySearch = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await searchCityGeocoding(cityQuery);
     setCityResults(res);
-  };
-
-  const handleCheckUpdates = async () => {
-    setUpdateChecking(true);
-    const res = await onCheckUpdates();
-    setUpdateResult(res);
-    setUpdateChecking(false);
   };
 
   return (
@@ -560,70 +545,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {t.testHolidayNotification}
                 </button>
               </div>
-            </>
-          )}
-
-          {tab === 'updates' && (
-            <>
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-[var(--text-primary)]">{t.versionLabel}</span>
-                <span className="font-mono-tabular text-[var(--text-secondary)]">
-                  v{localizeDigits(APP_VERSION, lang)}
-                </span>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block font-medium text-[var(--text-primary)]">
-                  {t.githubRepoLabel}
-                </label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={settings.githubRepo}
-                  onChange={(e) => onUpdateSettings({ githubRepo: e.target.value })}
-                  placeholder="owner/repo"
-                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-tabular text-xs text-[var(--text-primary)] focus:outline-none"
-                />
-              </div>
-
-              <label className="flex items-center justify-between gap-4 cursor-pointer">
-                <span className="text-[var(--text-secondary)]">{t.autoUpdateLabel}</span>
-                <input
-                  type="checkbox"
-                  checked={settings.autoCheckUpdates}
-                  onChange={(e) => onUpdateSettings({ autoCheckUpdates: e.target.checked })}
-                  className="h-4 w-4 accent-[var(--accent-primary)]"
-                />
-              </label>
-
-              <div className="flex flex-wrap items-center gap-2.5 border-t border-[var(--border-hairline)] pt-4">
-                <button
-                  type="button"
-                  disabled={updateChecking}
-                  onClick={handleCheckUpdates}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-medium text-[var(--accent-contrast)] hover:opacity-90 disabled:opacity-60"
-                >
-                  <RefreshIcon className={`w-3.5 h-3.5 ${updateChecking ? 'animate-spin' : ''}`} />
-                  <span>{updateChecking ? t.checkingUpdates : t.checkForUpdates}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onTestUpdateNotification}
-                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                >
-                  {t.testUpdateNotification}
-                </button>
-              </div>
-
-              {updateResult && (
-                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-secondary)]">
-                  {updateResult.status === 'update-available'
-                    ? `${t.updateAvailable}: v${updateResult.manifest?.version}`
-                    : updateResult.status === 'up-to-date'
-                    ? `${t.upToDate} (v${APP_VERSION})`
-                    : t.offlineMode}
-                </div>
-              )}
             </>
           )}
         </div>
