@@ -1,8 +1,8 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "releaseDate": "2026-12-03",
-  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v1.0.1/Hengam-Portable-1.0.1.exe",
-  "sha256": "",
-  "notesFa": "• کشویی و کلیکی شدن بخش شمارش معکوس مناسبت‌ها\n• آماده‌سازی پشتیبانی از امضای دیجیتال (Code Signing) در بیلد گیت‌هاب",
-  "notesEn": "• Made Occasion Countdowns collapsible by default\n• Added optional Windows Code Signing Certificate support in GitHub Actions"
+  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v1.0.2/Hengam-Portable-1.0.2.exe",
+  "sha256": "51853e0d4f9819cbbc29519b5d99ac127a76a1c43162382b975380a11409c125",
+  "notesFa": "• کشویی و کلیکی شدن بخش شمارش معکوس مناسبت‌ها\n• تازه‌سازی خودکار کش آیکون ویندوز پس از آپدیت\n• پشتیبانی از امضای دیجیتال در بیلد گیت‌هاب و حذف تداخل latest.json",
+  "notesEn": "• Made Occasion Countdowns collapsible by default\n• Auto-refresh Windows icon cache after silent updates\n• Added optional Code Signing support and conflict-free release notes"
 }
