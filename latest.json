@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "releaseDate": "2026-12-03",
-  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v1.0.0/Hengam-Portable-1.0.0.exe",
-  "sha256": "44b6b8c8b8f3f659fdfef3c1b2d8394ad522f9dad8b813d05c409fd0a6b8e3a3",
-  "notesFa": "انتشار نخست نرم‌افزار تقویم هنگام با پشتیبانی دوزبانه، تم‌های پویا، هواشناسی، ثبت سریع هوشمند و آپدیت بی‌صدا.",
-  "notesEn": "Initial release of Hengam bilingual Persian/Gregorian desktop calendar with dynamic holiday themes, weather, smart quick-add, and silent GitHub auto-updates."
+  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v1.0.1/Hengam-Portable-1.0.1.exe",
+  "sha256": "",
+  "notesFa": "• کشویی و کلیکی شدن بخش شمارش معکوس مناسبت‌ها\n• آماده‌سازی پشتیبانی از امضای دیجیتال (Code Signing) در بیلد گیت‌هاب",
+  "notesEn": "• Made Occasion Countdowns collapsible by default\n• Added optional Windows Code Signing Certificate support in GitHub Actions"
 }

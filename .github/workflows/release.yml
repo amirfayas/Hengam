@@ -55,8 +55,13 @@ jobs:
         if: steps.check_tag.outputs.exists == 'false'
         shell: bash
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npm run build:exe
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          if [ -z "$CSC_LINK" ]; then
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          npm run build:exe
 
       - name: Compute SHA-256 and update latest.json
         if: steps.check_tag.outputs.exists == 'false'

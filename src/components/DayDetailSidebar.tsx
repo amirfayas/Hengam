@@ -20,6 +20,7 @@ import { JALALI_MONTHS_EN, JALALI_MONTHS_FA, localizeDigits, TRANSLATIONS } from
 import {
   CategoryIcon,
   CheckIcon,
+  ChevronIcon,
   CloseIcon,
   EditIcon,
   PlusIcon,
@@ -60,6 +61,7 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
   const lang = settings.language;
   const t = TRANSLATIONS[lang];
   const [newTaskText, setNewTaskText] = useState('');
+  const [countdownsOpen, setCountdownsOpen] = useState(false);
   const [showOccasionForm, setShowOccasionForm] = useState(false);
   const [occTitleFa, setOccTitleFa] = useState('');
   const [occTitleEn, setOccTitleEn] = useState('');
@@ -413,107 +415,128 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
         />
       </section>
 
-      {/* Occasion Countdowns & Custom Annual Occasions */}
+      {/* Collapsible Occasion Countdowns Drawer */}
       <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
-            {t.countdowns}
-          </h3>
-          <button
-            type="button"
-            onClick={() => setShowOccasionForm((v) => !v)}
-            className="text-[11px] font-medium text-[var(--accent-primary)] hover:underline"
-          >
-            {showOccasionForm ? t.cancel : `+ ${t.addCustomOccasion}`}
-          </button>
-        </div>
-
-        {showOccasionForm && (
-          <form
-            onSubmit={handleCreateOccasion}
-            className="space-y-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5"
-          >
-            <input
-              type="text"
-              dir="rtl"
-              value={occTitleFa}
-              onChange={(e) => setOccTitleFa(e.target.value)}
-              placeholder={t.occasionTitleFa}
-              className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
+        <button
+          type="button"
+          onClick={() => setCountdownsOpen((v) => !v)}
+          aria-expanded={countdownsOpen}
+          className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-start transition-colors hover:bg-[var(--bg-subtle)]/60"
+        >
+          <div className="flex items-center gap-1.5">
+            <ChevronIcon
+              direction={countdownsOpen ? 'down' : lang === 'fa' ? 'left' : 'right'}
+              className="w-3.5 h-3.5 text-[var(--text-muted)] transition-transform"
             />
-            <input
-              type="text"
-              dir="ltr"
-              value={occTitleEn}
-              onChange={(e) => setOccTitleEn(e.target.value)}
-              placeholder={t.occasionTitleEn}
-              className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
-            />
-            <div className="flex gap-2">
-              <select
-                value={occMonth}
-                onChange={(e) => setOccMonth(Number(e.target.value))}
-                className="flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
-              >
-                {JALALI_MONTHS_FA.map((m, idx) => (
-                  <option key={m} value={idx + 1}>
-                    {lang === 'fa' ? m : JALALI_MONTHS_EN[idx]}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                min={1}
-                max={31}
-                value={occDay}
-                onChange={(e) => setOccDay(Math.min(31, Math.max(1, Number(e.target.value))))}
-                className="w-16 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] tabular-nums"
-              />
-              <button
-                type="submit"
-                className="rounded-md bg-[var(--accent-primary)] px-3 py-1 text-xs font-medium text-[var(--accent-contrast)]"
-              >
-                {t.save}
-              </button>
-            </div>
-          </form>
-        )}
+            <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
+              {t.countdowns}
+            </h3>
+          </div>
+          <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+            {localizeDigits(countdowns.length, lang)}
+          </span>
+        </button>
 
-        <div className="space-y-1.5">
-          {countdowns.map((cd) => (
-            <div
-              key={cd.id}
-              className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-[var(--bg-subtle)]/60"
-            >
+        {countdownsOpen && (
+          <div className="space-y-2.5 pt-0.5">
+            <div className="flex justify-end">
               <button
                 type="button"
-                onClick={() => onSelectDate(cd.targetIso)}
-                className="min-w-0 flex-1 truncate text-start text-[var(--text-primary)] hover:underline"
+                onClick={() => setShowOccasionForm((v) => !v)}
+                className="text-[11px] font-medium text-[var(--accent-primary)] hover:underline"
               >
-                {cd.title}
+                {showOccasionForm ? t.cancel : `+ ${t.addCustomOccasion}`}
               </button>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
-                  {cd.daysLeft === 0
-                    ? t.todayLabel
-                    : cd.daysLeft === 1
-                    ? t.tomorrow
-                    : `${localizeDigits(cd.daysLeft, lang)} ${t.daysLeft}`}
-                </span>
-                {cd.isCustom && (
+            </div>
+
+            {showOccasionForm && (
+              <form
+                onSubmit={handleCreateOccasion}
+                className="space-y-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5"
+              >
+                <input
+                  type="text"
+                  dir="rtl"
+                  value={occTitleFa}
+                  onChange={(e) => setOccTitleFa(e.target.value)}
+                  placeholder={t.occasionTitleFa}
+                  className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
+                />
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={occTitleEn}
+                  onChange={(e) => setOccTitleEn(e.target.value)}
+                  placeholder={t.occasionTitleEn}
+                  className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
+                />
+                <div className="flex gap-2">
+                  <select
+                    value={occMonth}
+                    onChange={(e) => setOccMonth(Number(e.target.value))}
+                    className="flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
+                  >
+                    {JALALI_MONTHS_FA.map((m, idx) => (
+                      <option key={m} value={idx + 1}>
+                        {lang === 'fa' ? m : JALALI_MONTHS_EN[idx]}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={occDay}
+                    onChange={(e) => setOccDay(Math.min(31, Math.max(1, Number(e.target.value))))}
+                    className="w-16 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] tabular-nums"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-md bg-[var(--accent-primary)] px-3 py-1 text-xs font-medium text-[var(--accent-contrast)]"
+                  >
+                    {t.save}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="space-y-1.5">
+              {countdowns.map((cd) => (
+                <div
+                  key={cd.id}
+                  className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-[var(--bg-subtle)]/60"
+                >
                   <button
                     type="button"
-                    onClick={() => onDeleteCustomOccasion(cd.id)}
-                    aria-label={t.delete}
-                    className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--holiday-text)]"
+                    onClick={() => onSelectDate(cd.targetIso)}
+                    className="min-w-0 flex-1 truncate text-start text-[var(--text-primary)] hover:underline"
                   >
-                    <CloseIcon className="w-3 h-3" />
+                    {cd.title}
                   </button>
-                )}
-              </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
+                      {cd.daysLeft === 0
+                        ? t.todayLabel
+                        : cd.daysLeft === 1
+                        ? t.tomorrow
+                        : `${localizeDigits(cd.daysLeft, lang)} ${t.daysLeft}`}
+                    </span>
+                    {cd.isCustom && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteCustomOccasion(cd.id)}
+                        aria-label={t.delete}
+                        className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--holiday-text)]"
+                      >
+                        <CloseIcon className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        )}
       </section>
     </aside>
   );
