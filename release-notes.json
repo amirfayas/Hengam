@@ -1,0 +1,4 @@
+{
+  "notesFa": "• کشویی و کلیکی شدن بخش شمارش معکوس مناسبت‌ها\n• تازه‌سازی خودکار کش آیکون ویندوز پس از آپدیت\n• پشتیبانی از امضای دیجیتال در بیلد گیت‌هاب و حذف تداخل latest.json",
+  "notesEn": "• Made Occasion Countdowns collapsible by default\n• Auto-refresh Windows icon cache after silent updates\n• Added optional Code Signing support and conflict-free release notes"
+}

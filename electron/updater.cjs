@@ -102,6 +102,7 @@ function schedulePortableSwapOnExit(stagedExePath) {
     '  timeout /t 1 /nobreak > nul',
     '  goto retry',
     ')',
+    'ie4uinit.exe -show > nul 2>&1',
     `del "%~f0"`,
   ].join('\r\n');
 

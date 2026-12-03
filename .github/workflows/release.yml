@@ -73,6 +73,11 @@ jobs:
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
           $repo = "${{ github.repository }}"
           $manifest = Get-Content latest.json -Raw -Encoding utf8 | ConvertFrom-Json
+          if (Test-Path release-notes.json) {
+            $rn = Get-Content release-notes.json -Raw -Encoding utf8 | ConvertFrom-Json
+            if ($rn.notesFa) { $manifest.notesFa = $rn.notesFa }
+            if ($rn.notesEn) { $manifest.notesEn = $rn.notesEn }
+          }
           $manifest.version = $ver
           $manifest.releaseDate = (Get-Date -Format "yyyy-MM-dd")
           $manifest.downloadUrl = "https://github.com/$repo/releases/download/$tag/Hengam-Portable-$ver.exe"
