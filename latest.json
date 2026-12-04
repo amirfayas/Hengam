@@ -1,8 +1,11 @@
 {
-  "version": "1.0.2",
-  "releaseDate": "2026-12-03",
-  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v1.0.2/Hengam-Portable-1.0.2.exe",
-  "sha256": "51853e0d4f9819cbbc29519b5d99ac127a76a1c43162382b975380a11409c125",
-  "notesFa": "• کشویی و کلیکی شدن بخش شمارش معکوس مناسبت‌ها\n• تازه‌سازی خودکار کش آیکون ویندوز پس از آپدیت\n• پشتیبانی از امضای دیجیتال در بیلد گیت‌هاب و حذف تداخل latest.json",
-  "notesEn": "• Made Occasion Countdowns collapsible by default\n• Auto-refresh Windows icon cache after silent updates\n• Added optional Code Signing support and conflict-free release notes"
+  "version": "1.0.6",
+  "releaseDate": "2026-12-04",
+  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v1.0.6/Hengam.exe",
+  "sha256": "bc95d21d072b0a96470af1af625920648cca5a0d183665d13acde01793415f37",
+  "notesFa": "• نمایش کادر ظریف و غیرمزاحم پیشرفت به‌روزرسانی در پایین برنامه همراه با آیکون چرخان و درصد دقیق دانلود\n• کارت مربعی نمای امروز، مبدل تاریخ سه‌گانه و سخن روز بزرگان",
+  "notesEn": "• Added subtle unobtrusive bottom update progress bar with rotating sync icon and real-time download percentage\n• Today Hero square card, 3-way Date Converter, and Daily Quote",
+  "shellVersion": 3,
+  "bundleUrl": "https://github.com/amirfayas/Hengam/releases/download/v1.0.6/hengam-app-1.0.6.tar.gz",
+  "bundleSha256": "c53e681461281b792dbb2433da51b23b1cf88ae43ce717dc774196449cefe5df"
 }
