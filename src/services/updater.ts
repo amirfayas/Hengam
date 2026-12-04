@@ -1,6 +1,16 @@
 import { UpdateManifest } from '../types/calendar';
 
-export const APP_VERSION = '1.0.2';
+export const APP_VERSION = '1.0.6';
+
+export function getEffectiveAppVersion(): string {
+  if (typeof window !== 'undefined') {
+    const param = new URLSearchParams(window.location.search).get('hengamVersion');
+    if (param && /^\d+\.\d+\.\d+/.test(param)) {
+      return param;
+    }
+  }
+  return APP_VERSION;
+}
 
 export function compareSemver(a: string, b: string): number {
   const pa = a.replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
@@ -21,9 +31,10 @@ export interface UpdateCheckResult {
 }
 
 export async function checkGithubUpdate(repo: string): Promise<UpdateCheckResult> {
+  const activeVersion = getEffectiveAppVersion();
   const cleanRepo = repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
   if (!cleanRepo || !cleanRepo.includes('/')) {
-    return { status: 'offline', currentVersion: APP_VERSION };
+    return { status: 'offline', currentVersion: activeVersion };
   }
 
   // If running inside Electron Portable shell, prefer native silent updater IPC
@@ -49,25 +60,24 @@ export async function checkGithubUpdate(repo: string): Promise<UpdateCheckResult
     clearTimeout(timer);
 
     if (!res.ok) {
-      return { status: 'offline', currentVersion: APP_VERSION };
+      return { status: 'offline', currentVersion: activeVersion };
     }
 
     const manifest = (await res.json()) as UpdateManifest;
-    if (manifest?.version && compareSemver(manifest.version, APP_VERSION) > 0) {
+    if (manifest?.version && compareSemver(manifest.version, activeVersion) > 0) {
       return {
         status: 'update-available',
-        currentVersion: APP_VERSION,
+        currentVersion: activeVersion,
         manifest,
       };
     }
 
     return {
       status: 'up-to-date',
-      currentVersion: APP_VERSION,
+      currentVersion: activeVersion,
       manifest,
     };
   } catch {
-    // Silent offline resilience: never surface noisy network errors
-    return { status: 'offline', currentVersion: APP_VERSION };
+    return { status: 'offline', currentVersion: activeVersion };
   }
 }

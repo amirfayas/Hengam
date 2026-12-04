@@ -13,7 +13,7 @@ const STORAGE_KEY = 'hengam_app_state_v1';
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'fa',
   baseTheme: 'light',
-  dynamicThemesEnabled: true,
+  dynamicThemesEnabled: false,
   dynamicThemeOverride: null,
   lockDynamicTheme: false,
   showGregorian: true,
@@ -39,6 +39,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   githubRepo: 'amirfayas/Hengam',
   autoCheckUpdates: true,
   weekStartsOnSaturday: true,
+  defaultLightApplied: true,
 };
 
 export function loadPersistedState(): HengamPersistedState {
@@ -60,16 +61,25 @@ export function loadPersistedState(): HengamPersistedState {
         ? 'amirfayas/Hengam'
         : savedRepo;
 
-    return {
-      settings: {
-        ...DEFAULT_SETTINGS,
-        ...(parsed.settings || {}),
-        githubRepo: migratedRepo,
-        holidayOriginsEnabled: {
-          ...DEFAULT_SETTINGS.holidayOriginsEnabled,
-          ...(parsed.settings?.holidayOriginsEnabled || {}),
-        },
+    const mergedSettings: AppSettings = {
+      ...DEFAULT_SETTINGS,
+      ...(parsed.settings || {}),
+      githubRepo: migratedRepo,
+      holidayOriginsEnabled: {
+        ...DEFAULT_SETTINGS.holidayOriginsEnabled,
+        ...(parsed.settings?.holidayOriginsEnabled || {}),
       },
+    };
+
+    if (!parsed.settings?.defaultLightApplied) {
+      mergedSettings.baseTheme = 'light';
+      mergedSettings.dynamicThemesEnabled = false;
+      mergedSettings.dynamicThemeOverride = null;
+      mergedSettings.defaultLightApplied = true;
+    }
+
+    return {
+      settings: mergedSettings,
       events: Array.isArray(parsed.events) ? parsed.events : [],
       dayRecords: parsed.dayRecords && typeof parsed.dayRecords === 'object' ? parsed.dayRecords : {},
       customOccasions: Array.isArray(parsed.customOccasions) ? parsed.customOccasions : [],

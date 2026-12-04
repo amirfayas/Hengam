@@ -129,6 +129,7 @@ export interface AppSettings {
   githubRepo: string; // e.g. amirfayas/Hengam
   autoCheckUpdates: boolean;
   weekStartsOnSaturday: boolean;
+  defaultLightApplied?: boolean;
 }
 
 export interface HengamNotification {
@@ -143,9 +144,18 @@ export interface HengamNotification {
 
 export interface UpdateManifest {
   version: string;
+  shellVersion?: number;
   releaseDate: string;
   downloadUrl: string;
   sha256?: string;
+  bundleUrl?: string;
+  bundleSha256?: string;
   notesFa?: string;
   notesEn?: string;
+}
+
+export interface UpdateProgress {
+  stage: 'downloading' | 'done' | 'error';
+  version: string;
+  percent: number;
 }

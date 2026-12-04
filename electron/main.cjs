@@ -1,10 +1,27 @@
 const { app, BrowserWindow, ipcMain, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { checkAndStageUpdate, schedulePortableSwapOnExit } = require('./updater.cjs');
+const {
+  compareSemver,
+  checkAndStageUpdate,
+  schedulePortableSwapOnExit,
+} = require('./updater.cjs');
 
 let mainWindow = null;
 let stagedUpdateInfo = null;
+
+function getLocalShellVersion() {
+  try {
+    const p = path.join(__dirname, 'shell.json');
+    if (fs.existsSync(p)) {
+      const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+      return Number(parsed.shellVersion) || 1;
+    }
+  } catch {
+    // ignore
+  }
+  return 1;
+}
 
 function getPortableDataDir() {
   const portableDir = process.env.PORTABLE_EXECUTABLE_DIR;
@@ -22,7 +39,50 @@ function getStateFilePath() {
   return path.join(getPortableDataDir(), 'hengam-state.json');
 }
 
+function resolveBootEntry() {
+  const builtinIndex = path.join(__dirname, '..', 'dist', 'index.html');
+  const localShellVersion = getLocalShellVersion();
+  const dataDir = getPortableDataDir();
+  const overrideDir = path.join(dataDir, 'app-override');
+  const overrideIndex = path.join(overrideDir, 'index.html');
+  const overrideMeta = path.join(overrideDir, 'meta.json');
+
+  try {
+    if (fs.existsSync(overrideIndex) && fs.existsSync(overrideMeta)) {
+      const meta = JSON.parse(fs.readFileSync(overrideMeta, 'utf8'));
+      if (
+        Number(meta.shellVersion) === localShellVersion &&
+        meta.version &&
+        compareSemver(meta.version, app.getVersion()) > 0
+      ) {
+        return {
+          indexPath: overrideIndex,
+          effectiveVersion: meta.version,
+          isOverride: true,
+          builtinIndex,
+        };
+      }
+      // Stale override (e.g. full .exe already upgraded past override) -> clean up
+      fs.rmSync(overrideDir, { recursive: true, force: true });
+    }
+  } catch {
+    // Fall back cleanly to built-in bundle
+  }
+
+  return {
+    indexPath: builtinIndex,
+    effectiveVersion: app.getVersion(),
+    isOverride: false,
+    builtinIndex,
+  };
+}
+
+let activeVersion = app.getVersion();
+
 function createWindow() {
+  const boot = resolveBootEntry();
+  activeVersion = boot.effectiveVersion;
+
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 840,
@@ -39,8 +99,21 @@ function createWindow() {
     },
   });
 
-  const distIndex = path.join(__dirname, '..', 'dist', 'index.html');
-  mainWindow.loadFile(distIndex);
+  mainWindow.loadFile(boot.indexPath, {
+    query: { hengamVersion: boot.effectiveVersion },
+  });
+
+  // Safety fallback if an overridden bundle ever fails to load
+  if (boot.isOverride) {
+    mainWindow.webContents.once('did-fail-load', () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        activeVersion = app.getVersion();
+        mainWindow.loadFile(boot.builtinIndex, {
+          query: { hengamVersion: activeVersion },
+        });
+      }
+    });
+  }
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -82,16 +155,37 @@ if (!gotLock) {
     });
 
     ipcMain.handle('hengam:check-update', async (_event, repo) => {
-      const result = await checkAndStageUpdate(repo, app.getVersion());
-      if (result.status === 'update-available' && result.stagedPath && result.manifest) {
-        stagedUpdateInfo = result;
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('hengam:update-ready', result.manifest);
+      const localShellVersion = getLocalShellVersion();
+      const dataDir = getPortableDataDir();
+      const result = await checkAndStageUpdate(
+        repo,
+        activeVersion,
+        localShellVersion,
+        dataDir,
+        (progress) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('hengam:update-progress', progress);
+          }
+        }
+      );
+
+      if (result.status === 'update-available' && result.manifest) {
+        if (result.updateMode === 'bundle') {
+          activeVersion = result.manifest.version;
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('hengam:update-ready', result.manifest);
+          }
+        } else if (result.stagedPath) {
+          stagedUpdateInfo = result;
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('hengam:update-ready', result.manifest);
+          }
         }
       }
+
       return {
         status: result.status,
-        currentVersion: app.getVersion(),
+        currentVersion: activeVersion,
         manifest: result.manifest,
       };
     });

@@ -343,3 +343,55 @@ export function getDaysDifference(fromIso: string, toIso: string): number {
   const t2 = Date.UTC(b.gy, b.gm - 1, b.gd);
   return Math.round((t2 - t1) / 86400000);
 }
+
+export function isLeapGregorianYear(gy: number): boolean {
+  return (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0;
+}
+
+export function gregorianMonthLength(gy: number, gm: number): number {
+  if (gm === 2) return isLeapGregorianYear(gy) ? 29 : 28;
+  if ([4, 6, 9, 11].includes(gm)) return 30;
+  return 31;
+}
+
+export function hijriToIso(hy: number, hm: number, hd: number): string {
+  // Algorithmic tabular Islamic JDN estimate, then refine against isoToHijri (Umm al-Qura)
+  const safeMonth = Math.min(12, Math.max(1, hm));
+  const safeDay = Math.min(30, Math.max(1, hd));
+  const jdn =
+    Math.floor((11 * hy + 3) / 30) +
+    354 * hy +
+    30 * safeMonth -
+    Math.floor((safeMonth - 1) / 2) +
+    safeDay +
+    1948440 -
+    385;
+
+  const approx = d2g(jdn);
+  const approxIso = toIsoDate(approx.gy, approx.gm, approx.gd);
+
+  for (let delta = 0; delta <= 6; delta += 1) {
+    const offsets = delta === 0 ? [0] : [delta, -delta];
+    for (const off of offsets) {
+      const candidate = addDaysIso(approxIso, off);
+      const h = isoToHijri(candidate);
+      if (h.hy === hy && h.hm === safeMonth && h.hd === safeDay) {
+        return candidate;
+      }
+    }
+  }
+
+  // If day 30 was requested in a 29-day lunar month, snap to day 29 of that month
+  if (safeDay === 30) {
+    for (let delta = -6; delta <= 6; delta += 1) {
+      const candidate = addDaysIso(approxIso, delta);
+      const h = isoToHijri(candidate);
+      if (h.hy === hy && h.hm === safeMonth && h.hd === 29) {
+        return candidate;
+      }
+    }
+  }
+
+  return approxIso;
+}
+

@@ -11,4 +11,9 @@ contextBridge.exposeInMainWorld('hengamDesktop', {
     ipcRenderer.on('hengam:update-ready', handler);
     return () => ipcRenderer.removeListener('hengam:update-ready', handler);
   },
+  onUpdateProgress: (callback) => {
+    const handler = (_event, progress) => callback(progress);
+    ipcRenderer.on('hengam:update-progress', handler);
+    return () => ipcRenderer.removeListener('hengam:update-progress', handler);
+  },
 });

@@ -24,12 +24,14 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Read version from package.json
+      - name: Read version and shellVersion
         id: meta
         shell: bash
         run: |
           VER=$(node -p "require('./package.json').version")
+          SHELL_VER=$(node -p "require('./electron/shell.json').shellVersion")
           echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "shell_version=$SHELL_VER" >> "$GITHUB_OUTPUT"
           echo "tag=v$VER" >> "$GITHUB_OUTPUT"
 
       - name: Check if release tag already exists
@@ -51,7 +53,7 @@ jobs:
           npm install --legacy-peer-deps
           npm install -D electron electron-builder --legacy-peer-deps
 
-      - name: Build Portable EXE
+      - name: Build Portable EXE and Lightweight App Bundle
         if: steps.check_tag.outputs.exists == 'false'
         shell: bash
         env:
@@ -62,15 +64,19 @@ jobs:
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
           npm run build:exe
+          tar -czf "release/hengam-app-${{ steps.meta.outputs.version }}.tar.gz" -C dist .
 
       - name: Compute SHA-256 and update latest.json
         if: steps.check_tag.outputs.exists == 'false'
         shell: pwsh
         run: |
           $ver = "${{ steps.meta.outputs.version }}"
+          $shellVer = [int]"${{ steps.meta.outputs.shell_version }}"
           $tag = "${{ steps.meta.outputs.tag }}"
-          $exe = "release\Hengam-Portable-$ver.exe"
-          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          $exe = "release\Hengam.exe"
+          $bundle = "release\hengam-app-$ver.tar.gz"
+          $exeHash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          $bundleHash = (Get-FileHash $bundle -Algorithm SHA256).Hash.ToLower()
           $repo = "${{ github.repository }}"
           $manifest = Get-Content latest.json -Raw -Encoding utf8 | ConvertFrom-Json
           if (Test-Path release-notes.json) {
@@ -79,9 +85,12 @@ jobs:
             if ($rn.notesEn) { $manifest.notesEn = $rn.notesEn }
           }
           $manifest.version = $ver
+          $manifest | Add-Member -NotePropertyName "shellVersion" -NotePropertyValue $shellVer -Force
           $manifest.releaseDate = (Get-Date -Format "yyyy-MM-dd")
-          $manifest.downloadUrl = "https://github.com/$repo/releases/download/$tag/Hengam-Portable-$ver.exe"
-          $manifest.sha256 = $hash
+          $manifest.downloadUrl = "https://github.com/$repo/releases/download/$tag/Hengam.exe"
+          $manifest.sha256 = $exeHash
+          $manifest | Add-Member -NotePropertyName "bundleUrl" -NotePropertyValue "https://github.com/$repo/releases/download/$tag/hengam-app-$ver.tar.gz" -Force
+          $manifest | Add-Member -NotePropertyName "bundleSha256" -NotePropertyValue $bundleHash -Force
           $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path latest.json -Encoding utf8
 
       - name: Publish GitHub Release
@@ -92,8 +101,9 @@ jobs:
         run: |
           VER="${{ steps.meta.outputs.version }}"
           TAG="${{ steps.meta.outputs.tag }}"
-          EXE="release/Hengam-Portable-$VER.exe"
-          gh release create "$TAG" "$EXE" --title "Hengam $TAG" --notes "Automated portable release $TAG"
+          EXE="release/Hengam.exe"
+          BUNDLE="release/hengam-app-$VER.tar.gz"
+          gh release create "$TAG" "$EXE" "$BUNDLE" --title "Hengam $TAG" --notes "Automated portable + lightweight bundle release $TAG"
 
       - name: Commit updated latest.json
         if: steps.check_tag.outputs.exists == 'false'

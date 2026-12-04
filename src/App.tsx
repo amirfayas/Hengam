@@ -6,6 +6,7 @@ import {
   CustomOccasion,
   DayRecord,
   HengamNotification,
+  UpdateProgress,
   WeatherData,
 } from './types/calendar';
 import {
@@ -44,23 +45,29 @@ import {
   CalendarWeekIcon,
   CategoryIcon,
   ChevronIcon,
+  ConverterArrowsIcon,
   HengamLogoMark,
   InfoIcon,
   LockIcon,
   MoonFocusIcon,
+  MoonIcon,
   PlusIcon,
   SearchIcon,
   SettingsGearIcon,
+  SunIcon,
   VolumeIcon,
   WeatherIcon,
 } from './components/Icons';
 import { CalendarGrid } from './components/CalendarGrid';
+import { TodayHeroCard } from './components/TodayHeroCard';
 import { DayDetailSidebar } from './components/DayDetailSidebar';
 import { EventModal } from './components/EventModal';
 import { SearchModal } from './components/SearchModal';
 import { SettingsModal } from './components/SettingsModal';
 import { AboutModal } from './components/AboutModal';
+import { DateConverterModal } from './components/DateConverterModal';
 import { NotificationCenter } from './components/NotificationCenter';
+import { UpdateProgressBar } from './components/UpdateProgressBar';
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -108,9 +115,11 @@ export default function App() {
     defaultTime?: string;
   }>({ open: false, editing: null });
   const [searchOpen, setSearchOpen] = useState(false);
+  const [converterOpen, setConverterOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [releaseNotesText, setReleaseNotesText] = useState<string | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgress | null>(null);
 
   const lang = settings.language;
   const t = TRANSLATIONS[lang];
@@ -157,6 +166,7 @@ export default function App() {
         setSearchOpen(true);
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
+        setConverterOpen(false);
         setEventModalState({ open: false, editing: null });
         setSettingsOpen(false);
         setAboutOpen(false);
@@ -255,12 +265,31 @@ export default function App() {
       runUpdateCheck();
     }, 30 * 60 * 1000);
 
-    // Electron Portable IPC update completion listener
+    // Electron Portable IPC update completion & live download progress listeners
     const desktopBridge = (window as unknown as {
       hengamDesktop?: {
         onUpdateReady?: (cb: (manifest: { version: string; notesFa?: string; notesEn?: string }) => void) => () => void;
+        onUpdateProgress?: (cb: (progress: UpdateProgress) => void) => () => void;
       };
     }).hengamDesktop;
+
+    let clearProgressTimer: number | undefined;
+    const unsubProgress = desktopBridge?.onUpdateProgress?.((progress) => {
+      if (clearProgressTimer) {
+        window.clearTimeout(clearProgressTimer);
+        clearProgressTimer = undefined;
+      }
+      if (progress.stage === 'error') {
+        setUpdateProgress(null);
+        return;
+      }
+      setUpdateProgress(progress);
+      if (progress.stage === 'done') {
+        clearProgressTimer = window.setTimeout(() => {
+          setUpdateProgress(null);
+        }, 900);
+      }
+    });
 
     const unsub = desktopBridge?.onUpdateReady?.((manifest) => {
       const notes = lang === 'fa' ? manifest.notesFa || manifest.notesEn : manifest.notesEn || manifest.notesFa;
@@ -276,6 +305,8 @@ export default function App() {
     return () => {
       window.clearTimeout(timer);
       window.clearInterval(periodicTimer);
+      if (clearProgressTimer) window.clearTimeout(clearProgressTimer);
+      unsubProgress?.();
       unsub?.();
     };
   }, [lang, pushNotification, runUpdateCheck, settings.autoCheckUpdates, t.updateCompletedBody, t.updateCompletedTitle]);
@@ -369,6 +400,20 @@ export default function App() {
 
   const updateSettings = (patch: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
+  };
+
+  const isDarkThemeActive = useMemo(
+    () => ['dark', 'yalda', 'autumn-fest', 'holiday-season'].includes(activeTheme),
+    [activeTheme]
+  );
+
+  const handleToggleLightDark = () => {
+    const nextTheme = isDarkThemeActive ? 'light' : 'dark';
+    updateSettings({
+      baseTheme: nextTheme,
+      dynamicThemeOverride: nextTheme,
+    });
+    playMinimalSound('toggle', settings.soundEnabled, settings.soundVolume, settings.focusMode);
   };
 
   // Clock Formatting
@@ -605,6 +650,14 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setConverterOpen(true)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <ConverterArrowsIcon className="w-3.5 h-3.5" />
+              <span>{t.dateConverter}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setAboutOpen(true)}
               className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
@@ -613,8 +666,8 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: Live Clock + Minimal Weather + Primary Action */}
-          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+          {/* Zone 3: Live Clock + Minimal Weather + Theme Toggle + Primary Action */}
+          <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
             <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)] whitespace-nowrap">
               <span className="font-mono-tabular font-semibold text-[var(--text-primary)]">
                 {formattedClock}
@@ -640,6 +693,23 @@ export default function App() {
                 </>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={handleToggleLightDark}
+              aria-label={isDarkThemeActive ? t.switchToLight : t.switchToDark}
+              title={isDarkThemeActive ? t.switchToLight : t.switchToDark}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0"
+            >
+              {isDarkThemeActive ? (
+                <SunIcon className="w-4 h-4 text-amber-400" />
+              ) : (
+                <MoonIcon className="w-4 h-4 text-[var(--text-primary)]" />
+              )}
+              <span className="hidden lg:inline">
+                {isDarkThemeActive ? t.lightModeLabel : t.darkModeLabel}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -802,7 +872,7 @@ export default function App() {
               {lang === 'fa' ? 'EN' : 'فا'}
             </button>
 
-            {/* Mobile Search & About shortcuts */}
+            {/* Mobile Search, Converter & About shortcuts */}
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -810,6 +880,14 @@ export default function App() {
               className="md:hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)]"
             >
               <SearchIcon className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setConverterOpen(true)}
+              aria-label={t.dateConverter}
+              className="md:hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)]"
+            >
+              <ConverterArrowsIcon className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -872,28 +950,44 @@ export default function App() {
           )}
         </div>
 
-        {/* Main Responsive Workspace Split: Calendar Grid + Day Detail Rail */}
+        {/* Main Responsive Workspace Split: Hero Square + Calendar Grid + Day Detail Rail */}
         <div className="flex flex-1 flex-col lg:flex-row items-stretch gap-4">
-          <CalendarGrid
-            viewMode={viewMode}
-            viewYear={viewYear}
-            viewMonth={viewMonth}
-            selectedIso={selectedIso}
-            todayIso={todayIso}
-            events={events}
-            customOccasions={customOccasions}
-            settings={settings}
-            onSelectDate={jumpToDate}
-            onQuickCreateAtHour={(iso, hour) => {
-              setSelectedIso(iso);
-              setEventModalState({
-                open: true,
-                editing: null,
-                defaultTime: `${pad2(hour)}:00`,
-              });
-            }}
-            onEditEvent={(ev) => setEventModalState({ open: true, editing: ev })}
-          />
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            <TodayHeroCard
+              todayIso={todayIso}
+              selectedIso={selectedIso}
+              events={events}
+              dayRecord={dayRecords[todayIso]}
+              weather={weather}
+              settings={settings}
+              onSelectToday={() => jumpToDate(todayIso)}
+              onAddEventForToday={() => {
+                jumpToDate(todayIso);
+                setEventModalState({ open: true, editing: null });
+              }}
+            />
+
+            <CalendarGrid
+              viewMode={viewMode}
+              viewYear={viewYear}
+              viewMonth={viewMonth}
+              selectedIso={selectedIso}
+              todayIso={todayIso}
+              events={events}
+              customOccasions={customOccasions}
+              settings={settings}
+              onSelectDate={jumpToDate}
+              onQuickCreateAtHour={(iso, hour) => {
+                setSelectedIso(iso);
+                setEventModalState({
+                  open: true,
+                  editing: null,
+                  defaultTime: `${pad2(hour)}:00`,
+                });
+              }}
+              onEditEvent={(ev) => setEventModalState({ open: true, editing: ev })}
+            />
+          </div>
 
           <DayDetailSidebar
             selectedIso={selectedIso}
@@ -909,6 +1003,7 @@ export default function App() {
             onAddCustomOccasion={handleAddCustomOccasion}
             onDeleteCustomOccasion={handleDeleteCustomOccasion}
             onSelectDate={jumpToDate}
+            onOpenConverter={() => setConverterOpen(true)}
           />
         </div>
       </main>
@@ -937,6 +1032,16 @@ export default function App() {
         />
       )}
 
+      {converterOpen && (
+        <DateConverterModal
+          initialIso={selectedIso}
+          todayIso={todayIso}
+          language={lang}
+          onJumpToDate={jumpToDate}
+          onClose={() => setConverterOpen(false)}
+        />
+      )}
+
       {settingsOpen && (
         <SettingsModal
           settings={settings}
@@ -962,6 +1067,9 @@ export default function App() {
           }}
         />
       )}
+
+      {/* Subtle Unobtrusive Update Download Progress Bar */}
+      <UpdateProgressBar progress={updateProgress} language={lang} />
 
       {/* Smooth Hover-to-Pause Fade-out Notifications */}
       <NotificationCenter

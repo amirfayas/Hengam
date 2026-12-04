@@ -59,6 +59,83 @@ export const PlusIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   </svg>
 );
 
+export const AnimatedPlusIcon: React.FC<IconProps & { open?: boolean }> = ({
+  className = 'w-5 h-5',
+  open = false,
+}) => (
+  <span
+    className={`relative inline-flex items-center justify-center rounded-md border transition-all duration-300 ${
+      open
+        ? 'border-[var(--accent-primary)]/30 bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+        : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] group-hover:border-[var(--accent-primary)]/40 group-hover:text-[var(--accent-primary)]'
+    } ${className}`}
+    aria-hidden="true"
+  >
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      className={`h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+        open ? 'rotate-[135deg] scale-105' : 'rotate-0 group-hover:rotate-90 group-hover:scale-110'
+      }`}
+    >
+      <path
+        d="M10 4.2V15.8M4.2 10H15.8"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  </span>
+);
+
+export const SunIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2" stroke="currentColor" strokeWidth="1.75" />
+    <path
+      d="M12 2.75V4.75M12 19.25V21.25M4.75 12H2.75M21.25 12H19.25M5.46 5.46L6.88 6.88M17.12 17.12L18.54 18.54M18.54 5.46L17.12 6.88M6.88 17.12L5.46 18.54"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+export const MoonIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M19.8 14.5A7.6 7.6 0 0 1 9.5 4.2A8 8 0 1 0 19.8 14.5Z"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const ConverterArrowsIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M7 7H19M19 7L15.5 3.5M19 7L15.5 10.5M17 17H5M5 17L8.5 13.5M5 17L8.5 20.5"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const QuoteMarkIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M10 11H6.5C5.67 11 5 10.33 5 9.5V7.5C5 6.67 5.67 6 6.5 6H9C9.55 6 10 6.45 10 7V13.2C10 15.6 8.3 17.5 5.8 18M19 11H15.5C14.67 11 14 10.33 14 9.5V7.5C14 6.67 14.67 6 15.5 6H18C18.55 6 19 6.45 19 7V13.2C19 15.6 17.3 17.5 14.8 18"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 export const SearchIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
     <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.6" />

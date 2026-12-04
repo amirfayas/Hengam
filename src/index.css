@@ -235,9 +235,89 @@ body {
   transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1), transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Mouse-reactive Today Hero Square Card */
+.hengam-hero-card {
+  --mx: 50%;
+  --my: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+  --spotlight-opacity: 0;
+  transform: perspective(1100px) rotateX(var(--ry)) rotateY(var(--rx));
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 320ms ease, border-color 240ms ease;
+  will-change: transform;
+}
+
+.hengam-hero-card:hover {
+  --spotlight-opacity: 1;
+}
+
+.hengam-hero-ambient {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 52%),
+    radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.13), transparent 54%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(241, 245, 249, 0.5));
+}
+
+.dark .hengam-hero-ambient,
+[data-hengam-theme="yalda"] .hengam-hero-ambient,
+[data-hengam-theme="autumn-fest"] .hengam-hero-ambient,
+[data-hengam-theme="holiday-season"] .hengam-hero-ambient {
+  background:
+    radial-gradient(circle at 18% 16%, rgba(56, 189, 248, 0.16), transparent 54%),
+    radial-gradient(circle at 84% 84%, rgba(168, 85, 247, 0.15), transparent 56%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
+}
+
+.hengam-hero-spotlight {
+  opacity: calc(0.38 + var(--spotlight-opacity) * 0.62);
+  background:
+    radial-gradient(
+      340px circle at var(--mx) var(--my),
+      rgba(14, 165, 233, 0.18),
+      rgba(99, 102, 241, 0.10) 42%,
+      transparent 75%
+    ),
+    radial-gradient(
+      150px circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.55),
+      transparent 70%
+    );
+  transition: opacity 280ms ease;
+}
+
+.dark .hengam-hero-spotlight,
+[data-hengam-theme="yalda"] .hengam-hero-spotlight,
+[data-hengam-theme="autumn-fest"] .hengam-hero-spotlight,
+[data-hengam-theme="holiday-season"] .hengam-hero-spotlight {
+  background:
+    radial-gradient(
+      340px circle at var(--mx) var(--my),
+      rgba(56, 189, 248, 0.22),
+      rgba(139, 92, 246, 0.14) 45%,
+      transparent 75%
+    ),
+    radial-gradient(
+      140px circle at var(--mx) var(--my),
+      rgba(248, 250, 252, 0.12),
+      transparent 70%
+    );
+}
+
+.hengam-hero-grid {
+  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(220px circle at var(--mx) var(--my), rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.18) 60%, transparent 100%);
+  mask-image: radial-gradient(220px circle at var(--mx) var(--my), rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.18) 60%, transparent 100%);
+  opacity: calc(0.35 + var(--spotlight-opacity) * 0.65);
+  transition: opacity 280ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+  .hengam-hero-card {
+    transform: none !important;
   }
 }

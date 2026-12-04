@@ -1,6 +1,6 @@
 import React from 'react';
 import { Language } from '../types/calendar';
-import { APP_VERSION } from '../services/updater';
+import { getEffectiveAppVersion } from '../services/updater';
 import { localizeDigits, TRANSLATIONS } from '../i18n/translations';
 import { CloseIcon, HengamLogoMark } from './Icons';
 
@@ -16,6 +16,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
   onClose,
 }) => {
   const t = TRANSLATIONS[language];
+  const displayVersion = getEffectiveAppVersion();
 
   return (
     <div
@@ -34,7 +35,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
             <div>
               <h2 className="text-lg font-bold text-[var(--text-primary)]">{t.appName}</h2>
               <p className="text-xs text-[var(--text-muted)] tabular-nums">
-                {t.versionLabel} {localizeDigits(APP_VERSION, language)} · {t.portableReady}
+                {t.versionLabel} {localizeDigits(displayVersion, language)} · {t.portableReady}
               </p>
             </div>
           </div>

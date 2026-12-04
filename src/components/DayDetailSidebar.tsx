@@ -16,14 +16,17 @@ import {
   toIsoDate,
 } from '../utils/calendars';
 import { getHolidaysForDate } from '../data/holidays';
+import { getDailyQuote } from '../data/quotes';
 import { JALALI_MONTHS_EN, JALALI_MONTHS_FA, localizeDigits, TRANSLATIONS } from '../i18n/translations';
 import {
+  AnimatedPlusIcon,
   CategoryIcon,
   CheckIcon,
-  ChevronIcon,
   CloseIcon,
+  ConverterArrowsIcon,
   EditIcon,
   PlusIcon,
+  QuoteMarkIcon,
   TrashIcon,
 } from './Icons';
 
@@ -41,6 +44,7 @@ interface DayDetailSidebarProps {
   onAddCustomOccasion: (occ: Omit<CustomOccasion, 'id'>) => void;
   onDeleteCustomOccasion: (id: string) => void;
   onSelectDate: (iso: string) => void;
+  onOpenConverter: () => void;
 }
 
 export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
@@ -57,6 +61,7 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
   onAddCustomOccasion,
   onDeleteCustomOccasion,
   onSelectDate,
+  onOpenConverter,
 }) => {
   const lang = settings.language;
   const t = TRANSLATIONS[lang];
@@ -70,6 +75,7 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
 
   const selectedJalali = isoToJalali(selectedIso);
   const holidays = getHolidaysForDate(selectedIso, settings.holidayOriginsEnabled);
+  const dailyQuote = useMemo(() => getDailyQuote(todayIso), [todayIso]);
 
   const dayEvents = useMemo(
     () =>
@@ -416,18 +422,15 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
       </section>
 
       {/* Collapsible Occasion Countdowns Drawer */}
-      <section className="space-y-2.5">
+      <section className="space-y-2.5 border-b border-[var(--border-hairline)] pb-4">
         <button
           type="button"
           onClick={() => setCountdownsOpen((v) => !v)}
           aria-expanded={countdownsOpen}
-          className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-start transition-colors hover:bg-[var(--bg-subtle)]/60"
+          className="group flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-start transition-colors hover:bg-[var(--bg-subtle)]/60"
         >
-          <div className="flex items-center gap-1.5">
-            <ChevronIcon
-              direction={countdownsOpen ? 'down' : lang === 'fa' ? 'left' : 'right'}
-              className="w-3.5 h-3.5 text-[var(--text-muted)] transition-transform"
-            />
+          <div className="flex items-center gap-2">
+            <AnimatedPlusIcon open={countdownsOpen} className="h-5 w-5" />
             <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
               {t.countdowns}
             </h3>
@@ -538,6 +541,37 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
           </div>
         )}
       </section>
+
+      {/* Daily Quote from Great Thinkers */}
+      <section className="space-y-2 border-b border-[var(--border-hairline)] pb-4">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+          <QuoteMarkIcon className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+          <h3>{t.dailyQuoteTitle}</h3>
+        </div>
+        <blockquote className="rounded-xl bg-[var(--bg-canvas)]/70 p-3">
+          <p className="text-xs leading-relaxed text-[var(--text-primary)]">
+            «{lang === 'fa' ? dailyQuote.textFa : dailyQuote.textEn}»
+          </p>
+          <footer className="mt-2 text-[11px] font-medium text-[var(--text-muted)]">
+            — {lang === 'fa' ? dailyQuote.authorFa : dailyQuote.authorEn}
+          </footer>
+        </blockquote>
+      </section>
+
+      {/* Date Converter Quick Launcher */}
+      <button
+        type="button"
+        onClick={onOpenConverter}
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 px-3 py-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+      >
+        <span className="flex items-center gap-2">
+          <ConverterArrowsIcon className="w-4 h-4 text-[var(--accent-primary)]" />
+          <span>{t.dateConverter}</span>
+        </span>
+        <span className="text-[11px] text-[var(--text-muted)]">
+          {lang === 'fa' ? 'شمسی · میلادی · قمری' : 'Jalali · Greg · Hijri'}
+        </span>
+      </button>
     </aside>
   );
 };
