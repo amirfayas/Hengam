@@ -13,8 +13,9 @@ const STORAGE_KEY = 'hengam_app_state_v1';
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'fa',
   baseTheme: 'light',
-  dynamicThemesEnabled: false,
+  dynamicThemesEnabled: true,
   dynamicThemeOverride: null,
+  dynamicThemeOverrideDate: null,
   lockDynamicTheme: false,
   showGregorian: true,
   showHijri: true,
@@ -34,6 +35,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     iranReligious: true,
     iranCultural: true,
     usInternational: true,
+    sportsEvents: true,
   },
   focusMode: false,
   githubRepo: 'amirfayas/Hengam',
@@ -42,50 +44,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultLightApplied: true,
 };
 
-export function loadPersistedState(): HengamPersistedState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return {
-        settings: DEFAULT_SETTINGS,
-        events: [],
-        dayRecords: {},
-        customOccasions: [],
-        notifiedKeys: {},
-      };
-    }
-    const parsed = JSON.parse(raw) as Partial<HengamPersistedState>;
-    const savedRepo = parsed.settings?.githubRepo;
-    const migratedRepo =
-      !savedRepo || savedRepo === 'amiralmasi/hengam-calendar'
-        ? 'amirfayas/Hengam'
-        : savedRepo;
-
-    const mergedSettings: AppSettings = {
-      ...DEFAULT_SETTINGS,
-      ...(parsed.settings || {}),
-      githubRepo: migratedRepo,
-      holidayOriginsEnabled: {
-        ...DEFAULT_SETTINGS.holidayOriginsEnabled,
-        ...(parsed.settings?.holidayOriginsEnabled || {}),
-      },
-    };
-
-    if (!parsed.settings?.defaultLightApplied) {
-      mergedSettings.baseTheme = 'light';
-      mergedSettings.dynamicThemesEnabled = false;
-      mergedSettings.dynamicThemeOverride = null;
-      mergedSettings.defaultLightApplied = true;
-    }
-
-    return {
-      settings: mergedSettings,
-      events: Array.isArray(parsed.events) ? parsed.events : [],
-      dayRecords: parsed.dayRecords && typeof parsed.dayRecords === 'object' ? parsed.dayRecords : {},
-      customOccasions: Array.isArray(parsed.customOccasions) ? parsed.customOccasions : [],
-      notifiedKeys: parsed.notifiedKeys && typeof parsed.notifiedKeys === 'object' ? parsed.notifiedKeys : {},
-    };
-  } catch {
+export function normalizePersistedState(
+  parsed: Partial<HengamPersistedState> | null | undefined
+): HengamPersistedState {
+  if (!parsed || typeof parsed !== 'object') {
     return {
       settings: DEFAULT_SETTINGS,
       events: [],
@@ -93,6 +55,59 @@ export function loadPersistedState(): HengamPersistedState {
       customOccasions: [],
       notifiedKeys: {},
     };
+  }
+
+  const savedRepo = parsed.settings?.githubRepo;
+  const migratedRepo =
+    !savedRepo || savedRepo === 'amiralmasi/hengam-calendar'
+      ? 'amirfayas/Hengam'
+      : savedRepo;
+
+  const mergedSettings: AppSettings = {
+    ...DEFAULT_SETTINGS,
+    ...(parsed.settings || {}),
+    githubRepo: migratedRepo,
+    holidayOriginsEnabled: {
+      ...DEFAULT_SETTINGS.holidayOriginsEnabled,
+      ...(parsed.settings?.holidayOriginsEnabled || {}),
+      sportsEvents: parsed.settings?.holidayOriginsEnabled?.sportsEvents ?? true,
+    },
+  };
+
+  if (!parsed.settings?.defaultLightApplied) {
+    mergedSettings.baseTheme = 'light';
+    mergedSettings.dynamicThemesEnabled = true;
+    mergedSettings.dynamicThemeOverride = null;
+    mergedSettings.dynamicThemeOverrideDate = null;
+    mergedSettings.defaultLightApplied = true;
+  }
+
+  return {
+    settings: mergedSettings,
+    events: Array.isArray(parsed.events) ? parsed.events : [],
+    dayRecords: parsed.dayRecords && typeof parsed.dayRecords === 'object' ? parsed.dayRecords : {},
+    customOccasions: Array.isArray(parsed.customOccasions) ? parsed.customOccasions : [],
+    notifiedKeys: parsed.notifiedKeys && typeof parsed.notifiedKeys === 'object' ? parsed.notifiedKeys : {},
+  };
+}
+
+export function hasLocalPersistedState(): boolean {
+  try {
+    return Boolean(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+export function loadPersistedState(): HengamPersistedState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return normalizePersistedState(null);
+    }
+    return normalizePersistedState(JSON.parse(raw) as Partial<HengamPersistedState>);
+  } catch {
+    return normalizePersistedState(null);
   }
 }
 

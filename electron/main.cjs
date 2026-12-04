@@ -26,11 +26,16 @@ function getLocalShellVersion() {
 function getPortableDataDir() {
   const portableDir = process.env.PORTABLE_EXECUTABLE_DIR;
   if (portableDir) {
-    const dir = path.join(portableDir, 'hengam-data');
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+    try {
+      const dir = path.join(portableDir, 'hengam-data');
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      fs.accessSync(dir, fs.constants.W_OK);
+      return dir;
+    } catch {
+      // Fall back to userData if exe directory is read-only
     }
-    return dir;
   }
   return app.getPath('userData');
 }
@@ -91,7 +96,7 @@ function createWindow() {
     title: 'هنگام | Hengam',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
-    backgroundColor: '#0B0F17',
+    backgroundColor: '#F8F9FB',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,

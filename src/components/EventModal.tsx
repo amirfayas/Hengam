@@ -40,11 +40,15 @@ export const EventModal: React.FC<EventModalProps> = ({
   const [reminderMinutes, setReminderMinutes] = useState<number>(initialEvent?.reminderMinutes ?? 15);
   const [notes, setNotes] = useState(initialEvent?.notes || '');
 
-  const dateIso = useMemo(() => {
-    const maxDay = jalaaliMonthLength(jy, jm);
-    const safeDay = Math.min(maxDay, Math.max(1, jd));
-    return jalaliToIso(jy, jm, safeDay);
-  }, [jy, jm, jd]);
+  const safeJy = Number.isFinite(jy) ? Math.min(1600, Math.max(1250, jy)) : initJ.jy;
+  const safeJm = Number.isFinite(jm) ? Math.min(12, Math.max(1, jm)) : initJ.jm;
+  const maxDayForMonth = jalaaliMonthLength(safeJy, safeJm);
+  const safeJd = Number.isFinite(jd) ? Math.min(maxDayForMonth, Math.max(1, jd)) : 1;
+
+  const dateIso = useMemo(
+    () => jalaliToIso(safeJy, safeJm, safeJd),
+    [safeJy, safeJm, safeJd]
+  );
 
   const conflictInfo = useMemo(
     () =>
@@ -59,12 +63,13 @@ export const EventModal: React.FC<EventModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
+    const normalizedEnd = endTime < startTime ? startTime : endTime;
     onSave(
       {
         title: title.trim(),
         dateIso,
         startTime,
-        endTime,
+        endTime: normalizedEnd,
         category,
         reminderMinutes,
         notes: notes.trim() || undefined,
@@ -84,7 +89,7 @@ export const EventModal: React.FC<EventModalProps> = ({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-elevated)]"
+        className="hengam-themed-panel w-full max-w-lg rounded-2xl border border-[var(--border-hairline)] p-5"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -126,9 +131,12 @@ export const EventModal: React.FC<EventModalProps> = ({
               <input
                 type="number"
                 min={1}
-                max={jalaaliMonthLength(jy, jm)}
+                max={maxDayForMonth}
                 value={jd}
-                onChange={(e) => setJd(Number(e.target.value))}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  setJd(Number.isNaN(val) ? 1 : Math.min(maxDayForMonth, Math.max(1, val)));
+                }}
                 className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
               />
               <select
@@ -144,10 +152,14 @@ export const EventModal: React.FC<EventModalProps> = ({
               </select>
               <input
                 type="number"
-                min={1380}
-                max={1450}
+                min={1300}
+                max={1500}
                 value={jy}
-                onChange={(e) => setJy(Number(e.target.value))}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  setJy(Number.isNaN(val) ? initJ.jy : val);
+                }}
+                onBlur={() => setJy(safeJy)}
                 className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
               />
             </div>
@@ -162,7 +174,13 @@ export const EventModal: React.FC<EventModalProps> = ({
               <input
                 type="time"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(e) => {
+                  const nextStart = e.target.value;
+                  setStartTime(nextStart);
+                  if (endTime < nextStart) {
+                    setEndTime(nextStart);
+                  }
+                }}
                 className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
               />
             </div>
@@ -173,7 +191,11 @@ export const EventModal: React.FC<EventModalProps> = ({
               <input
                 type="time"
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
+                min={startTime}
+                onChange={(e) => {
+                  const nextEnd = e.target.value;
+                  setEndTime(nextEnd < startTime ? startTime : nextEnd);
+                }}
                 className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
               />
             </div>

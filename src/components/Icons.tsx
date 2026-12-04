@@ -1,5 +1,5 @@
 import React from 'react';
-import { EventCategory, WeatherCondition } from '../types/calendar';
+import { ActiveThemeId, EventCategory, SportKind, WeatherCondition } from '../types/calendar';
 
 interface IconProps {
   className?: string;
@@ -363,5 +363,151 @@ export const WeatherIcon: React.FC<IconProps & { condition: WeatherCondition }> 
           <path d="M5.5 14H14.5A2.9 2.9 0 0014.7 8.2A4 4 0 006.9 9.2A2.5 2.5 0 005.5 14Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
         </svg>
       );
+  }
+};
+
+export const SportBadgeIcon: React.FC<IconProps & { kind: SportKind }> = ({
+  kind,
+  className = 'w-3.5 h-3.5',
+}) => {
+  switch (kind) {
+    case 'world-cup':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="#FFFFFF" stroke="#15803D" strokeWidth="1.7" />
+          <polygon points="12,7.2 15.2,9.6 14,13.4 10,13.4 8.8,9.6" fill="#0F172A" />
+          <path
+            d="M12 3V7.2M20.2 9L15.2 9.6M17.5 19L14 13.4M6.5 19L10 13.4M3.8 9L8.8 9.6"
+            stroke="#0F172A"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'olympics':
+      return (
+        <svg viewBox="0 0 28 16" fill="none" className={className} aria-hidden="true">
+          <circle cx="6.2" cy="6.2" r="3.6" stroke="#0284C7" strokeWidth="1.5" />
+          <circle cx="14" cy="6.2" r="3.6" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="21.8" cy="6.2" r="3.6" stroke="#DC2626" strokeWidth="1.5" />
+          <circle cx="10.1" cy="9.8" r="3.6" stroke="#EAB308" strokeWidth="1.5" />
+          <circle cx="17.9" cy="9.8" r="3.6" stroke="#16A34A" strokeWidth="1.5" />
+        </svg>
+      );
+    case 'winter-olympics':
+      return (
+        <svg viewBox="0 0 28 18" fill="none" className={className} aria-hidden="true">
+          <circle cx="6.2" cy="7.5" r="3.2" stroke="#0284C7" strokeWidth="1.4" />
+          <circle cx="14" cy="7.5" r="3.2" stroke="#38BDF8" strokeWidth="1.4" />
+          <circle cx="21.8" cy="7.5" r="3.2" stroke="#DC2626" strokeWidth="1.4" />
+          <circle cx="10.1" cy="11" r="3.2" stroke="#EAB308" strokeWidth="1.4" />
+          <circle cx="17.9" cy="11" r="3.2" stroke="#16A34A" strokeWidth="1.4" />
+          <path d="M14 1V4M12.5 2.5H15.5" stroke="#38BDF8" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'sports-day':
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path
+            d="M7 5H17V10A5 5 0 0 1 7 10V5Z"
+            stroke="#D97706"
+            strokeWidth="1.7"
+            fill="#FBBF24"
+            fillOpacity="0.25"
+          />
+          <path d="M7 6.5H4.5A2 2 0 0 0 4.5 10.5H7M17 6.5H19.5A2 2 0 0 1 19.5 10.5H17" stroke="#D97706" strokeWidth="1.5" />
+          <path d="M12 15V19M8.5 19H15.5" stroke="#D97706" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
+      );
+  }
+};
+
+export const ThemeEmblemIcon: React.FC<IconProps & { theme: ActiveThemeId }> = ({
+  theme,
+  className = 'w-4 h-4',
+}) => {
+  switch (theme) {
+    case 'holiday-season':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <ellipse cx="9" cy="14" rx="5" ry="2.6" fill="#15803D" transform="rotate(-28 9 14)" />
+          <ellipse cx="15" cy="14" rx="5" ry="2.6" fill="#16A34A" transform="rotate(28 15 14)" />
+          <circle cx="12" cy="11" r="2.2" fill="#DC2626" />
+          <circle cx="9.6" cy="13.3" r="1.8" fill="#EF4444" />
+          <circle cx="14.4" cy="13.3" r="1.8" fill="#EF4444" />
+          <path d="M12 3V6.5M10.2 4.8H13.8" stroke="#38BDF8" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'yalda':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path d="M9 6L10.5 3.5L12 5L13.5 3.5L15 6Z" fill="#E11D48" />
+          <circle cx="12" cy="13.5" r="7" fill="#BE123C" />
+          <circle cx="10" cy="12" r="1.1" fill="#FECDD3" />
+          <circle cx="13.8" cy="14.5" r="1.1" fill="#FECDD3" />
+        </svg>
+      );
+    case 'nowruz':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <circle cx="12" cy="7" r="3" fill="#F9A8D4" />
+          <circle cx="16.8" cy="10.5" r="3" fill="#FBCFE8" />
+          <circle cx="15" cy="16" r="3" fill="#F9A8D4" />
+          <circle cx="9" cy="16" r="3" fill="#FBCFE8" />
+          <circle cx="7.2" cy="10.5" r="3" fill="#F9A8D4" />
+          <circle cx="12" cy="12" r="2.2" fill="#F59E0B" />
+        </svg>
+      );
+    case 'chaharshanbe-suri':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path d="M12 3C16.5 8.5 17 14.5 12 19.5C7 14.5 7.5 8.5 12 3Z" fill="#F97316" />
+          <path d="M12 9.5C14.2 12.5 14.4 16 12 18.5C9.6 16 9.8 12.5 12 9.5Z" fill="#FDE047" />
+        </svg>
+      );
+    case 'eid-celebration':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path d="M15.5 5.5A6.8 6.8 0 1 0 18.5 16.5A5.3 5.3 0 1 1 15.5 5.5Z" fill="#F59E0B" />
+          <circle cx="16.5" cy="8.5" r="1.5" fill="#10B981" />
+        </svg>
+      );
+    case 'love-day':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path d="M12 19.5C12 19.5 4.5 14.5 4.5 9.2A4.2 4.2 0 0 1 12 6.8A4.2 4.2 0 0 1 19.5 9.2C19.5 14.5 12 19.5 12 19.5Z" fill="#EC4899" />
+        </svg>
+      );
+    case 'autumn-fest':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <rect x="11" y="4" width="2" height="3.5" rx="1" fill="#15803D" />
+          <ellipse cx="12" cy="13.5" rx="7.5" ry="5.8" fill="#EA580C" />
+          <ellipse cx="12" cy="13.5" rx="4" ry="5.8" fill="#F97316" />
+        </svg>
+      );
+    case 'iran-celebration':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <circle cx="12" cy="12" r="5" fill="#F59E0B" />
+          <path d="M12 3V5M12 19V21M3 12H5M19 12H21" stroke="#2563EB" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'mourning-ashura':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path d="M12 4.5C13.8 7 13.6 9 12 10C10.4 9 10.2 7 12 4.5Z" fill="#FBBF24" />
+          <rect x="9.5" y="11" width="5" height="9" rx="1.2" fill="#E2E8F0" />
+        </svg>
+      );
+    case 'world-cup':
+      return <SportBadgeIcon kind="world-cup" className={className} />;
+    case 'olympics':
+      return <SportBadgeIcon kind="olympics" className={className} />;
+    case 'winter-olympics':
+      return <SportBadgeIcon kind="winter-olympics" className={className} />;
+    default:
+      return null;
   }
 };

@@ -20,43 +20,74 @@ function compareSemver(a, b) {
 
 function downloadFile(url, destPath, onProgress, redirectsLeft = 5) {
   return new Promise((resolve, reject) => {
-    https
-      .get(url, { headers: { 'User-Agent': 'Hengam-Updater' } }, (res) => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
-          return resolve(downloadFile(res.headers.location, destPath, onProgress, redirectsLeft - 1));
-        }
-        if (res.statusCode !== 200) {
-          return reject(new Error(`HTTP ${res.statusCode}`));
-        }
+    const req = https.get(url, { headers: { 'User-Agent': 'Hengam-Updater' } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
+        const nextUrl = new URL(res.headers.location, url).toString();
+        res.resume();
+        return resolve(downloadFile(nextUrl, destPath, onProgress, redirectsLeft - 1));
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error(`HTTP ${res.statusCode}`));
+      }
 
-        const totalBytes = parseInt(res.headers['content-length'] || '0', 10) || 0;
-        let downloadedBytes = 0;
-        let lastPercent = -1;
-        let lastEmitAt = 0;
+      const totalBytes = parseInt(res.headers['content-length'] || '0', 10) || 0;
+      let downloadedBytes = 0;
+      let lastPercent = -1;
+      let lastEmitAt = 0;
 
-        const file = fs.createWriteStream(destPath);
+      const file = fs.createWriteStream(destPath);
 
-        res.on('data', (chunk) => {
-          downloadedBytes += chunk.length;
-          if (typeof onProgress === 'function' && totalBytes > 0) {
-            const pct = Math.min(96, Math.round((downloadedBytes / totalBytes) * 96));
-            const now = Date.now();
-            if (pct !== lastPercent && (now - lastEmitAt >= 90 || pct === 96)) {
-              lastPercent = pct;
-              lastEmitAt = now;
-              onProgress(pct);
-            }
+      res.on('data', (chunk) => {
+        downloadedBytes += chunk.length;
+        if (typeof onProgress === 'function') {
+          const now = Date.now();
+          let pct = lastPercent < 0 ? 1 : lastPercent;
+          if (totalBytes > 0) {
+            pct = Math.min(96, Math.round((downloadedBytes / totalBytes) * 96));
+          } else if (now - lastEmitAt >= 200) {
+            pct = Math.min(90, Math.max(5, (lastPercent < 0 ? 5 : lastPercent + 3)));
           }
-        });
+          if (pct !== lastPercent && (now - lastEmitAt >= 90 || pct === 96)) {
+            lastPercent = pct;
+            lastEmitAt = now;
+            onProgress(pct);
+          }
+        }
+      });
 
-        res.pipe(file);
-        file.on('finish', () => file.close(() => resolve(destPath)));
-        file.on('error', (err) => {
-          fs.unlink(destPath, () => {});
-          reject(err);
+      res.on('aborted', () => {
+        file.destroy();
+        fs.unlink(destPath, () => {});
+        reject(new Error('Download aborted'));
+      });
+
+      res.on('error', (err) => {
+        file.destroy();
+        fs.unlink(destPath, () => {});
+        reject(err);
+      });
+
+      res.pipe(file);
+      file.on('finish', () => {
+        file.close(() => {
+          if (totalBytes > 0 && downloadedBytes < totalBytes) {
+            fs.unlink(destPath, () => {});
+            return reject(new Error('Incomplete download'));
+          }
+          resolve(destPath);
         });
-      })
-      .on('error', reject);
+      });
+      file.on('error', (err) => {
+        fs.unlink(destPath, () => {});
+        reject(err);
+      });
+    });
+
+    req.setTimeout(35000, () => {
+      req.destroy(new Error('Download timeout'));
+    });
+    req.on('error', reject);
   });
 }
 
@@ -70,6 +101,23 @@ function computeSha256(filePath) {
   });
 }
 
+function parsePaxPath(paxBuffer) {
+  const text = paxBuffer.toString('utf8');
+  for (const line of text.split('\n')) {
+    const eq = line.indexOf('=');
+    if (eq > 0) {
+      const sp = line.indexOf(' ');
+      if (sp > 0 && sp < eq) {
+        const key = line.slice(sp + 1, eq);
+        if (key === 'path') {
+          return line.slice(eq + 1);
+        }
+      }
+    }
+  }
+  return null;
+}
+
 function extractTarGz(tarGzPath, destDir) {
   const gz = fs.readFileSync(tarGzPath);
   const tar = zlib.gunzipSync(gz);
@@ -77,6 +125,8 @@ function extractTarGz(tarGzPath, destDir) {
   fs.mkdirSync(resolvedDest, { recursive: true });
 
   let offset = 0;
+  let nextLongName = null;
+
   while (offset + 512 <= tar.length) {
     const header = tar.subarray(offset, offset + 512);
     offset += 512;
@@ -84,10 +134,32 @@ function extractTarGz(tarGzPath, destDir) {
 
     const rawName = header.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
     const rawPrefix = header.subarray(345, 500).toString('utf8').replace(/\0.*$/, '');
-    const fullName = (rawPrefix ? `${rawPrefix}/${rawName}` : rawName).replace(/^\.\//, '');
     const sizeOctal = header.subarray(124, 136).toString('utf8').replace(/\0.*$/, '').trim();
     const size = parseInt(sizeOctal || '0', 8) || 0;
     const typeFlag = String.fromCharCode(header[156] || 48);
+
+    if (typeFlag === 'L') {
+      nextLongName = tar.subarray(offset, offset + size).toString('utf8').replace(/\0.*$/, '');
+      offset += Math.ceil(size / 512) * 512;
+      continue;
+    }
+
+    if (typeFlag === 'x') {
+      const paxPath = parsePaxPath(tar.subarray(offset, offset + size));
+      if (paxPath) nextLongName = paxPath;
+      offset += Math.ceil(size / 512) * 512;
+      continue;
+    }
+
+    if (typeFlag === 'g') {
+      offset += Math.ceil(size / 512) * 512;
+      continue;
+    }
+
+    const fullName = (
+      nextLongName || (rawPrefix ? `${rawPrefix}/${rawName}` : rawName)
+    ).replace(/^\.\//, '');
+    nextLongName = null;
 
     const safeRel = path.normalize(fullName);
     const outPath = path.resolve(resolvedDest, safeRel);
@@ -171,6 +243,8 @@ async function checkAndStageUpdate(
   dataDir = os.tmpdir(),
   onProgress
 ) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const cleanRepo = String(repo || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
     if (!cleanRepo.includes('/')) {
@@ -178,7 +252,8 @@ async function checkAndStageUpdate(
     }
 
     const manifestUrl = `https://raw.githubusercontent.com/${cleanRepo}/main/latest.json`;
-    const res = await fetch(manifestUrl, { cache: 'no-store' });
+    const res = await fetch(manifestUrl, { cache: 'no-store', signal: controller.signal });
+    clearTimeout(timeout);
     if (!res.ok) return { status: 'offline' };
 
     const manifest = await res.json();
@@ -234,6 +309,7 @@ async function checkAndStageUpdate(
       stagedPath: tempExe,
     };
   } catch {
+    clearTimeout(timeout);
     onProgress?.({ stage: 'error', version: '', percent: 0 });
     return { status: 'offline' };
   }
@@ -248,14 +324,18 @@ function schedulePortableSwapOnExit(stagedExePath) {
   const scriptPath = path.join(os.tmpdir(), `hengam-swap-${Date.now()}.cmd`);
   const scriptContent = [
     '@echo off',
+    'set tries=0',
     'timeout /t 2 /nobreak > nul',
     `:retry`,
     `move /y "${stagedExePath}" "${targetExe}" > nul 2>&1`,
     'if errorlevel 1 (',
+    '  set /a tries+=1',
+    '  if %tries% geq 45 goto cleanup',
     '  timeout /t 1 /nobreak > nul',
     '  goto retry',
     ')',
     'ie4uinit.exe -show > nul 2>&1',
+    ':cleanup',
     `del "%~f0"`,
   ].join('\r\n');
 
@@ -272,4 +352,5 @@ module.exports = {
   compareSemver,
   checkAndStageUpdate,
   schedulePortableSwapOnExit,
+  extractTarGz,
 };

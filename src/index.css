@@ -24,15 +24,22 @@
   --text-secondary: #475569;
   --text-muted: #64748B;
   --accent-primary: #0F172A;
+  --accent-secondary: #0284C7;
   --accent-contrast: #FFFFFF;
   --accent-soft: rgba(15, 23, 42, 0.06);
+  --surface-glass: rgba(255, 255, 255, 0.94);
+  --surface-glow: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
   --holiday-text: #BE123C;
   --holiday-bg: rgba(190, 18, 60, 0.07);
   --observance-text: #B45309;
   --observance-bg: rgba(180, 83, 9, 0.07);
   --ring-focus: rgba(15, 23, 42, 0.25);
   --shadow-elevated: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-  --theme-glow: none;
+  --theme-backdrop: none;
+  --hero-glow-1: rgba(56, 189, 248, 0.14);
+  --hero-glow-2: rgba(99, 102, 241, 0.13);
+  --hero-spot-1: rgba(14, 165, 233, 0.18);
+  --hero-spot-2: rgba(99, 102, 241, 0.10);
 }
 
 .dark {
@@ -46,14 +53,22 @@
   --text-secondary: #94A3B8;
   --text-muted: #64748B;
   --accent-primary: #E2E8F0;
+  --accent-secondary: #38BDF8;
   --accent-contrast: #0B0F17;
   --accent-soft: rgba(248, 250, 252, 0.08);
+  --surface-glass: rgba(18, 24, 36, 0.92);
+  --surface-glow: 0 16px 40px -10px rgba(0, 0, 0, 0.55), 0 2px 8px -2px rgba(0, 0, 0, 0.35);
   --holiday-text: #FB7185;
   --holiday-bg: rgba(251, 113, 133, 0.10);
   --observance-text: #FBBF24;
   --observance-bg: rgba(251, 191, 36, 0.10);
   --ring-focus: rgba(226, 232, 240, 0.30);
   --shadow-elevated: 0 16px 40px -10px rgba(0, 0, 0, 0.55), 0 2px 8px -2px rgba(0, 0, 0, 0.35);
+  --theme-backdrop: none;
+  --hero-glow-1: rgba(56, 189, 248, 0.16);
+  --hero-glow-2: rgba(168, 85, 247, 0.15);
+  --hero-spot-1: rgba(56, 189, 248, 0.22);
+  --hero-spot-2: rgba(139, 92, 246, 0.14);
 }
 
 /* Warm Paper Theme */
@@ -74,26 +89,61 @@
   --holiday-bg: rgba(185, 28, 28, 0.07);
   --observance-text: #B45309;
   --observance-bg: rgba(180, 83, 9, 0.08);
+  --theme-backdrop: radial-gradient(circle at 12% 8%, rgba(217, 119, 6, 0.05), transparent 45%);
+  --hero-glow-1: rgba(217, 119, 6, 0.12);
+  --hero-glow-2: rgba(120, 113, 108, 0.10);
+  --hero-spot-1: rgba(217, 119, 6, 0.16);
+  --hero-spot-2: rgba(168, 162, 158, 0.12);
 }
 
 /* Dynamic Holiday Theme: Nowruz & Persian Spring */
 [data-hengam-theme="nowruz"] {
-  --bg-canvas: #F3F8F6;
+  --bg-canvas: #F1F8F5;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #E7F2ED;
-  --bg-hover: #D8EAE2;
-  --border-hairline: rgba(15, 82, 65, 0.10);
-  --border-strong: rgba(15, 82, 65, 0.20);
-  --text-primary: #0D2620;
-  --text-secondary: #355E53;
-  --text-muted: #5C8076;
+  --bg-subtle: #E3F2EB;
+  --bg-hover: #D2E9DE;
+  --border-hairline: rgba(15, 118, 110, 0.12);
+  --border-strong: rgba(15, 118, 110, 0.24);
+  --text-primary: #0B2620;
+  --text-secondary: #2F5E52;
+  --text-muted: #547E73;
   --accent-primary: #0F766E;
   --accent-contrast: #FFFFFF;
-  --accent-soft: rgba(15, 118, 110, 0.10);
+  --accent-soft: rgba(15, 118, 110, 0.11);
   --holiday-text: #BE123C;
   --holiday-bg: rgba(190, 18, 60, 0.08);
   --observance-text: #047857;
   --observance-bg: rgba(4, 120, 87, 0.09);
+  --theme-backdrop: radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.12), transparent 46%), radial-gradient(circle at 90% 85%, rgba(20, 184, 166, 0.10), transparent 48%);
+  --hero-glow-1: rgba(16, 185, 129, 0.18);
+  --hero-glow-2: rgba(14, 165, 233, 0.14);
+  --hero-spot-1: rgba(16, 185, 129, 0.22);
+  --hero-spot-2: rgba(45, 212, 191, 0.16);
+}
+
+/* Dynamic Holiday Theme: Chaharshanbe Suri */
+[data-hengam-theme="chaharshanbe-suri"] {
+  --bg-canvas: #160D09;
+  --bg-surface: #21140E;
+  --bg-subtle: #2D1B12;
+  --bg-hover: #3B2418;
+  --border-hairline: rgba(251, 146, 60, 0.14);
+  --border-strong: rgba(251, 146, 60, 0.26);
+  --text-primary: #FFF5ED;
+  --text-secondary: #E2BEAA;
+  --text-muted: #AC846E;
+  --accent-primary: #F97316;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(249, 115, 22, 0.18);
+  --holiday-text: #FB7185;
+  --holiday-bg: rgba(251, 113, 133, 0.13);
+  --observance-text: #FBBF24;
+  --observance-bg: rgba(251, 191, 36, 0.14);
+  --theme-backdrop: radial-gradient(circle at 18% 12%, rgba(249, 115, 22, 0.16), transparent 48%), radial-gradient(circle at 85% 90%, rgba(239, 68, 68, 0.12), transparent 50%);
+  --hero-glow-1: rgba(249, 115, 22, 0.22);
+  --hero-glow-2: rgba(239, 68, 68, 0.16);
+  --hero-spot-1: rgba(251, 146, 60, 0.26);
+  --hero-spot-2: rgba(245, 158, 11, 0.18);
 }
 
 /* Dynamic Holiday Theme: Yalda & Iranian Winter Solstice */
@@ -102,18 +152,123 @@
   --bg-surface: #1D1219;
   --bg-subtle: #281922;
   --bg-hover: #35212D;
-  --border-hairline: rgba(251, 207, 232, 0.09);
-  --border-strong: rgba(251, 207, 232, 0.18);
+  --border-hairline: rgba(251, 207, 232, 0.10);
+  --border-strong: rgba(251, 207, 232, 0.20);
   --text-primary: #FDF2F4;
   --text-secondary: #D4B5BD;
   --text-muted: #9E7D86;
   --accent-primary: #E11D48;
   --accent-contrast: #FFFFFF;
-  --accent-soft: rgba(225, 29, 72, 0.16);
+  --accent-soft: rgba(225, 29, 72, 0.17);
   --holiday-text: #FDA4AF;
   --holiday-bg: rgba(251, 113, 133, 0.14);
   --observance-text: #FBBF24;
   --observance-bg: rgba(251, 191, 36, 0.12);
+  --theme-backdrop: radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.16), transparent 48%), radial-gradient(circle at 85% 85%, rgba(190, 24, 93, 0.12), transparent 50%);
+  --hero-glow-1: rgba(225, 29, 72, 0.22);
+  --hero-glow-2: rgba(244, 63, 94, 0.15);
+  --hero-spot-1: rgba(244, 63, 94, 0.25);
+  --hero-spot-2: rgba(251, 113, 133, 0.16);
+}
+
+/* Dynamic Holiday Theme: Festive Eids */
+[data-hengam-theme="eid-celebration"] {
+  --bg-canvas: #F5FBF8;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E8F5EE;
+  --bg-hover: #D6EDE1;
+  --border-hairline: rgba(5, 150, 105, 0.12);
+  --border-strong: rgba(5, 150, 105, 0.24);
+  --text-primary: #0B251D;
+  --text-secondary: #2F5D4E;
+  --text-muted: #588274;
+  --accent-primary: #059669;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(5, 150, 105, 0.11);
+  --holiday-text: #047857;
+  --holiday-bg: rgba(16, 185, 129, 0.10);
+  --observance-text: #B45309;
+  --observance-bg: rgba(217, 119, 6, 0.10);
+  --theme-backdrop: radial-gradient(circle at 14% 10%, rgba(16, 185, 129, 0.11), transparent 46%), radial-gradient(circle at 86% 84%, rgba(245, 158, 11, 0.10), transparent 46%);
+  --hero-glow-1: rgba(16, 185, 129, 0.17);
+  --hero-glow-2: rgba(245, 158, 11, 0.14);
+  --hero-spot-1: rgba(16, 185, 129, 0.22);
+  --hero-spot-2: rgba(245, 158, 11, 0.16);
+}
+
+/* Dynamic Holiday Theme: Mourning & Ashura */
+[data-hengam-theme="mourning-ashura"] {
+  --bg-canvas: #0B0B0D;
+  --bg-surface: #131317;
+  --bg-subtle: #1B1B21;
+  --bg-hover: #25252E;
+  --border-hairline: rgba(226, 232, 240, 0.08);
+  --border-strong: rgba(226, 232, 240, 0.16);
+  --text-primary: #F1F1F3;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --accent-primary: #E11D48;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(225, 29, 72, 0.14);
+  --holiday-text: #FDA4AF;
+  --holiday-bg: rgba(225, 29, 72, 0.11);
+  --observance-text: #CBD5E1;
+  --observance-bg: rgba(203, 213, 225, 0.08);
+  --theme-backdrop: radial-gradient(circle at 50% 0%, rgba(159, 18, 57, 0.12), transparent 55%);
+  --hero-glow-1: rgba(159, 18, 57, 0.18);
+  --hero-glow-2: rgba(148, 163, 184, 0.10);
+  --hero-spot-1: rgba(225, 29, 72, 0.18);
+  --hero-spot-2: rgba(203, 213, 225, 0.10);
+}
+
+/* Dynamic Holiday Theme: Iranian Cultural & National Days */
+[data-hengam-theme="iran-celebration"] {
+  --bg-canvas: #F3F6FC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E6EEFA;
+  --bg-hover: #D6E3F6;
+  --border-hairline: rgba(37, 99, 235, 0.12);
+  --border-strong: rgba(37, 99, 235, 0.24);
+  --text-primary: #0F1E3A;
+  --text-secondary: #39527A;
+  --text-muted: #647BA0;
+  --accent-primary: #2563EB;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --holiday-text: #BE123C;
+  --holiday-bg: rgba(190, 18, 60, 0.08);
+  --observance-text: #B45309;
+  --observance-bg: rgba(217, 119, 6, 0.09);
+  --theme-backdrop: radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.10), transparent 45%), radial-gradient(circle at 88% 88%, rgba(245, 158, 11, 0.10), transparent 46%);
+  --hero-glow-1: rgba(37, 99, 235, 0.16);
+  --hero-glow-2: rgba(245, 158, 11, 0.13);
+  --hero-spot-1: rgba(59, 130, 246, 0.20);
+  --hero-spot-2: rgba(245, 158, 11, 0.14);
+}
+
+/* Dynamic Holiday Theme: Sepandarmazgan & Love Day */
+[data-hengam-theme="love-day"] {
+  --bg-canvas: #FDF4F7;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #FAE7EE;
+  --bg-hover: #F5D5E1;
+  --border-hairline: rgba(219, 39, 119, 0.12);
+  --border-strong: rgba(219, 39, 119, 0.24);
+  --text-primary: #331020;
+  --text-secondary: #703852;
+  --text-muted: #98637C;
+  --accent-primary: #DB2777;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(219, 39, 119, 0.10);
+  --holiday-text: #BE123C;
+  --holiday-bg: rgba(225, 29, 72, 0.09);
+  --observance-text: #BE185D;
+  --observance-bg: rgba(219, 39, 119, 0.09);
+  --theme-backdrop: radial-gradient(circle at 14% 12%, rgba(244, 63, 94, 0.11), transparent 46%), radial-gradient(circle at 86% 84%, rgba(236, 72, 153, 0.10), transparent 46%);
+  --hero-glow-1: rgba(236, 72, 153, 0.17);
+  --hero-glow-2: rgba(244, 63, 94, 0.14);
+  --hero-spot-1: rgba(236, 72, 153, 0.22);
+  --hero-spot-2: rgba(244, 63, 94, 0.16);
 }
 
 /* Dynamic Holiday Theme: Halloween & Thanksgiving Autumn */
@@ -122,8 +277,8 @@
   --bg-surface: #201913;
   --bg-subtle: #2B2118;
   --bg-hover: #382B1F;
-  --border-hairline: rgba(253, 230, 138, 0.09);
-  --border-strong: rgba(253, 230, 138, 0.18);
+  --border-hairline: rgba(253, 230, 138, 0.10);
+  --border-strong: rgba(253, 230, 138, 0.20);
   --text-primary: #FAF4EC;
   --text-secondary: #CBBBA6;
   --text-muted: #94826D;
@@ -134,26 +289,250 @@
   --holiday-bg: rgba(251, 146, 60, 0.14);
   --observance-text: #FCD34D;
   --observance-bg: rgba(252, 211, 77, 0.12);
+  --theme-backdrop: radial-gradient(circle at 15% 15%, rgba(217, 119, 6, 0.15), transparent 48%), radial-gradient(circle at 85% 85%, rgba(180, 83, 9, 0.12), transparent 48%);
+  --hero-glow-1: rgba(217, 119, 6, 0.20);
+  --hero-glow-2: rgba(234, 88, 12, 0.15);
+  --hero-spot-1: rgba(245, 158, 11, 0.22);
+  --hero-spot-2: rgba(251, 146, 60, 0.15);
 }
 
-/* Dynamic Holiday Theme: Christmas, Holiday Season & New Year */
+/* Dynamic Holiday Theme: Frosty Light Christmas & Holiday Season (Default Light) */
 [data-hengam-theme="holiday-season"] {
-  --bg-canvas: #0E1513;
-  --bg-surface: #141E1B;
-  --bg-subtle: #1B2925;
-  --bg-hover: #243631;
-  --border-hairline: rgba(226, 232, 240, 0.09);
-  --border-strong: rgba(226, 232, 240, 0.18);
-  --text-primary: #F2F6F4;
-  --text-secondary: #A9BCB5;
-  --text-muted: #768D85;
-  --accent-primary: #C89B54;
-  --accent-contrast: #0E1513;
-  --accent-soft: rgba(200, 155, 84, 0.16);
-  --holiday-text: #F87171;
-  --holiday-bg: rgba(248, 113, 113, 0.13);
-  --observance-text: #E2B86B;
-  --observance-bg: rgba(226, 184, 107, 0.13);
+  --bg-canvas: #F1F6FB;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E6EFF8;
+  --bg-hover: #D6E6F5;
+  --border-hairline: rgba(21, 128, 61, 0.14);
+  --border-strong: rgba(200, 30, 58, 0.26);
+  --text-primary: #0F231C;
+  --text-secondary: #37574B;
+  --text-muted: #627D72;
+  --accent-primary: #C81E3A;
+  --accent-secondary: #15803D;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(200, 30, 58, 0.10);
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --surface-glow: 0 12px 32px -10px rgba(21, 128, 61, 0.12), 0 2px 10px -2px rgba(200, 30, 58, 0.08);
+  --holiday-text: #BE123C;
+  --holiday-bg: rgba(190, 18, 60, 0.08);
+  --observance-text: #15803D;
+  --observance-bg: rgba(21, 128, 61, 0.09);
+  --theme-backdrop:
+    radial-gradient(circle at 10% 8%, rgba(220, 38, 38, 0.11), transparent 44%),
+    radial-gradient(circle at 90% 10%, rgba(22, 163, 74, 0.11), transparent 44%),
+    radial-gradient(circle at 50% 92%, rgba(56, 189, 248, 0.13), transparent 54%);
+  --hero-glow-1: rgba(220, 38, 38, 0.16);
+  --hero-glow-2: rgba(22, 163, 74, 0.16);
+  --hero-spot-1: rgba(239, 68, 68, 0.20);
+  --hero-spot-2: rgba(16, 185, 129, 0.16);
+}
+
+/* Cozy Midnight Pine Christmas (when user switches to Dark Mode during Holiday Season) */
+.dark[data-hengam-theme="holiday-season"] {
+  --bg-canvas: #0D1613;
+  --bg-surface: #13201B;
+  --bg-subtle: #1A2C25;
+  --bg-hover: #233B32;
+  --border-hairline: rgba(212, 163, 89, 0.16);
+  --border-strong: rgba(212, 163, 89, 0.30);
+  --text-primary: #F3F7F5;
+  --text-secondary: #ADC2B9;
+  --text-muted: #789187;
+  --accent-primary: #D4A359;
+  --accent-secondary: #EF4444;
+  --accent-contrast: #0D1613;
+  --accent-soft: rgba(212, 163, 89, 0.18);
+  --surface-glass: rgba(19, 32, 27, 0.86);
+  --surface-glow: 0 16px 40px -10px rgba(0, 0, 0, 0.58), 0 0 24px -6px rgba(212, 163, 89, 0.15);
+  --holiday-text: #FB7185;
+  --holiday-bg: rgba(248, 113, 113, 0.14);
+  --observance-text: #FCD34D;
+  --observance-bg: rgba(252, 211, 77, 0.13);
+  --theme-backdrop:
+    radial-gradient(circle at 15% 12%, rgba(212, 163, 89, 0.18), transparent 46%),
+    radial-gradient(circle at 85% 88%, rgba(16, 185, 129, 0.14), transparent 48%),
+    radial-gradient(circle at 50% 10%, rgba(225, 29, 72, 0.10), transparent 48%);
+  --hero-glow-1: rgba(212, 163, 89, 0.24);
+  --hero-glow-2: rgba(16, 185, 129, 0.17);
+  --hero-spot-1: rgba(245, 158, 11, 0.26);
+  --hero-spot-2: rgba(52, 211, 153, 0.17);
+}
+
+/* Dynamic Sports Theme: FIFA World Cup (Light Pitch & Gold) */
+[data-hengam-theme="world-cup"] {
+  --bg-canvas: #F1F9F4;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E4F4EA;
+  --bg-hover: #D2EBD9;
+  --border-hairline: rgba(21, 128, 61, 0.14);
+  --border-strong: rgba(217, 119, 6, 0.26);
+  --text-primary: #0B2616;
+  --text-secondary: #2F5D41;
+  --text-muted: #5A8269;
+  --accent-primary: #15803D;
+  --accent-secondary: #D97706;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(21, 128, 61, 0.11);
+  --surface-glass: rgba(255, 255, 255, 0.88);
+  --surface-glow: 0 12px 32px -10px rgba(21, 128, 61, 0.14), 0 2px 10px -2px rgba(217, 119, 6, 0.10);
+  --holiday-text: #BE123C;
+  --holiday-bg: rgba(190, 18, 60, 0.08);
+  --observance-text: #B45309;
+  --observance-bg: rgba(217, 119, 6, 0.11);
+  --theme-backdrop:
+    radial-gradient(circle at 12% 10%, rgba(22, 163, 74, 0.12), transparent 46%),
+    radial-gradient(circle at 88% 88%, rgba(245, 158, 11, 0.12), transparent 48%);
+  --hero-glow-1: rgba(22, 163, 74, 0.18);
+  --hero-glow-2: rgba(245, 158, 11, 0.16);
+  --hero-spot-1: rgba(34, 197, 94, 0.22);
+  --hero-spot-2: rgba(245, 158, 11, 0.16);
+}
+
+.dark[data-hengam-theme="world-cup"] {
+  --bg-canvas: #091710;
+  --bg-surface: #0F2319;
+  --bg-subtle: #163022;
+  --bg-hover: #1E402E;
+  --border-hairline: rgba(250, 204, 21, 0.14);
+  --border-strong: rgba(250, 204, 21, 0.26);
+  --text-primary: #F2FBF6;
+  --text-secondary: #A6CEB7;
+  --text-muted: #6C9A7F;
+  --accent-primary: #22C55E;
+  --accent-secondary: #FACC15;
+  --accent-contrast: #061A0E;
+  --accent-soft: rgba(34, 197, 94, 0.18);
+  --surface-glass: rgba(15, 35, 25, 0.88);
+  --surface-glow: 0 16px 40px -10px rgba(0, 0, 0, 0.6), 0 0 24px -6px rgba(34, 197, 94, 0.18);
+  --holiday-text: #FB7185;
+  --holiday-bg: rgba(251, 113, 133, 0.13);
+  --observance-text: #FACC15;
+  --observance-bg: rgba(250, 204, 21, 0.13);
+  --theme-backdrop:
+    radial-gradient(circle at 18% 12%, rgba(34, 197, 94, 0.16), transparent 48%),
+    radial-gradient(circle at 82% 85%, rgba(250, 204, 21, 0.12), transparent 50%);
+  --hero-glow-1: rgba(34, 197, 94, 0.22);
+  --hero-glow-2: rgba(250, 204, 21, 0.16);
+  --hero-spot-1: rgba(74, 222, 128, 0.24);
+  --hero-spot-2: rgba(250, 204, 21, 0.18);
+}
+
+/* Dynamic Sports Theme: Summer Olympics (Bright Laurel & Olympic Gold) */
+[data-hengam-theme="olympics"] {
+  --bg-canvas: #FAF8F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3EFE4;
+  --bg-hover: #E7E0CE;
+  --border-hairline: rgba(2, 132, 199, 0.13);
+  --border-strong: rgba(217, 119, 6, 0.25);
+  --text-primary: #141C2B;
+  --text-secondary: #48546A;
+  --text-muted: #707D94;
+  --accent-primary: #0284C7;
+  --accent-secondary: #D97706;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(2, 132, 199, 0.10);
+  --surface-glass: rgba(255, 255, 255, 0.88);
+  --surface-glow: 0 12px 32px -10px rgba(2, 132, 199, 0.12), 0 2px 10px -2px rgba(217, 119, 6, 0.10);
+  --holiday-text: #BE123C;
+  --holiday-bg: rgba(190, 18, 60, 0.08);
+  --observance-text: #B45309;
+  --observance-bg: rgba(217, 119, 6, 0.10);
+  --theme-backdrop:
+    radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.11), transparent 46%),
+    radial-gradient(circle at 88% 88%, rgba(245, 158, 11, 0.12), transparent 46%);
+  --hero-glow-1: rgba(14, 165, 233, 0.17);
+  --hero-glow-2: rgba(245, 158, 11, 0.15);
+  --hero-spot-1: rgba(56, 189, 248, 0.22);
+  --hero-spot-2: rgba(245, 158, 11, 0.16);
+}
+
+.dark[data-hengam-theme="olympics"] {
+  --bg-canvas: #0B1220;
+  --bg-surface: #121C30;
+  --bg-subtle: #192640;
+  --bg-hover: #223354;
+  --border-hairline: rgba(251, 191, 36, 0.14);
+  --border-strong: rgba(56, 189, 248, 0.28);
+  --text-primary: #F8FAFC;
+  --text-secondary: #A9BDD9;
+  --text-muted: #7087A8;
+  --accent-primary: #38BDF8;
+  --accent-secondary: #FBBF24;
+  --accent-contrast: #081221;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --surface-glass: rgba(18, 28, 48, 0.88);
+  --surface-glow: 0 16px 40px -10px rgba(0, 0, 0, 0.6), 0 0 24px -6px rgba(56, 189, 248, 0.18);
+  --holiday-text: #FB7185;
+  --holiday-bg: rgba(251, 113, 133, 0.12);
+  --observance-text: #FBBF24;
+  --observance-bg: rgba(251, 191, 36, 0.14);
+  --theme-backdrop:
+    radial-gradient(circle at 14% 12%, rgba(56, 189, 248, 0.16), transparent 48%),
+    radial-gradient(circle at 86% 86%, rgba(251, 191, 36, 0.13), transparent 48%);
+  --hero-glow-1: rgba(56, 189, 248, 0.22);
+  --hero-glow-2: rgba(251, 191, 36, 0.16);
+  --hero-spot-1: rgba(56, 189, 248, 0.26);
+  --hero-spot-2: rgba(251, 191, 36, 0.18);
+}
+
+/* Dynamic Sports Theme: Winter Olympics (Alpine Glacier Frost) */
+[data-hengam-theme="winter-olympics"] {
+  --bg-canvas: #EEF6FC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E0EEF9;
+  --bg-hover: #CEE4F5;
+  --border-hairline: rgba(3, 105, 161, 0.13);
+  --border-strong: rgba(3, 105, 161, 0.25);
+  --text-primary: #0B2034;
+  --text-secondary: #375775;
+  --text-muted: #5F7E9B;
+  --accent-primary: #0369A1;
+  --accent-secondary: #06B6D4;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(3, 105, 161, 0.10);
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --surface-glow: 0 12px 32px -10px rgba(3, 105, 161, 0.14), 0 2px 10px -2px rgba(6, 182, 212, 0.10);
+  --holiday-text: #BE123C;
+  --holiday-bg: rgba(190, 18, 60, 0.08);
+  --observance-text: #0369A1;
+  --observance-bg: rgba(3, 105, 161, 0.10);
+  --theme-backdrop:
+    radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.14), transparent 46%),
+    radial-gradient(circle at 88% 85%, rgba(6, 182, 212, 0.12), transparent 48%);
+  --hero-glow-1: rgba(14, 165, 233, 0.18);
+  --hero-glow-2: rgba(6, 182, 212, 0.15);
+  --hero-spot-1: rgba(56, 189, 248, 0.24);
+  --hero-spot-2: rgba(34, 211, 238, 0.16);
+}
+
+.dark[data-hengam-theme="winter-olympics"] {
+  --bg-canvas: #091522;
+  --bg-surface: #0F2033;
+  --bg-subtle: #162B42;
+  --bg-hover: #1E3956;
+  --border-hairline: rgba(125, 211, 252, 0.15);
+  --border-strong: rgba(125, 211, 252, 0.28);
+  --text-primary: #F0F9FF;
+  --text-secondary: #9CC7E4;
+  --text-muted: #6593B5;
+  --accent-primary: #38BDF8;
+  --accent-secondary: #22D3EE;
+  --accent-contrast: #07131E;
+  --accent-soft: rgba(56, 189, 248, 0.17);
+  --surface-glass: rgba(15, 32, 51, 0.88);
+  --surface-glow: 0 16px 40px -10px rgba(0, 0, 0, 0.62), 0 0 26px -6px rgba(56, 189, 248, 0.20);
+  --holiday-text: #FB7185;
+  --holiday-bg: rgba(251, 113, 133, 0.13);
+  --observance-text: #7DD3FC;
+  --observance-bg: rgba(125, 211, 252, 0.13);
+  --theme-backdrop:
+    radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.18), transparent 48%),
+    radial-gradient(circle at 84% 86%, rgba(34, 211, 238, 0.13), transparent 48%);
+  --hero-glow-1: rgba(56, 189, 248, 0.24);
+  --hero-glow-2: rgba(34, 211, 238, 0.18);
+  --hero-spot-1: rgba(125, 211, 252, 0.26);
+  --hero-spot-2: rgba(34, 211, 238, 0.18);
 }
 
 html {
@@ -172,6 +551,8 @@ html[lang="en"] body {
 
 body {
   background-color: var(--bg-canvas);
+  background-image: var(--theme-backdrop);
+  background-attachment: fixed;
   color: var(--text-primary);
   margin: 0;
   transition: background-color 280ms cubic-bezier(0.16, 1, 0.3, 1), color 220ms ease;
@@ -189,6 +570,8 @@ body {
 
 .dark body,
 [data-hengam-theme="yalda"] body,
+[data-hengam-theme="chaharshanbe-suri"] body,
+[data-hengam-theme="mourning-ashura"] body,
 [data-hengam-theme="autumn-fest"] body,
 [data-hengam-theme="holiday-season"] body {
   letter-spacing: 0.005em;
@@ -253,33 +636,35 @@ body {
 
 .hengam-hero-ambient {
   background:
-    radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 52%),
-    radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.13), transparent 54%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(241, 245, 249, 0.5));
+    radial-gradient(circle at 15% 15%, var(--hero-glow-1), transparent 54%),
+    radial-gradient(circle at 85% 85%, var(--hero-glow-2), transparent 56%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(241, 245, 249, 0.32));
 }
 
 .dark .hengam-hero-ambient,
 [data-hengam-theme="yalda"] .hengam-hero-ambient,
+[data-hengam-theme="chaharshanbe-suri"] .hengam-hero-ambient,
+[data-hengam-theme="mourning-ashura"] .hengam-hero-ambient,
 [data-hengam-theme="autumn-fest"] .hengam-hero-ambient,
-[data-hengam-theme="holiday-season"] .hengam-hero-ambient {
+.dark[data-hengam-theme="holiday-season"] .hengam-hero-ambient {
   background:
-    radial-gradient(circle at 18% 16%, rgba(56, 189, 248, 0.16), transparent 54%),
-    radial-gradient(circle at 84% 84%, rgba(168, 85, 247, 0.15), transparent 56%),
+    radial-gradient(circle at 18% 16%, var(--hero-glow-1), transparent 54%),
+    radial-gradient(circle at 84% 84%, var(--hero-glow-2), transparent 56%),
     linear-gradient(145deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
 }
 
 .hengam-hero-spotlight {
-  opacity: calc(0.38 + var(--spotlight-opacity) * 0.62);
+  opacity: calc(0.42 + var(--spotlight-opacity) * 0.58);
   background:
     radial-gradient(
       340px circle at var(--mx) var(--my),
-      rgba(14, 165, 233, 0.18),
-      rgba(99, 102, 241, 0.10) 42%,
+      var(--hero-spot-1),
+      var(--hero-spot-2) 42%,
       transparent 75%
     ),
     radial-gradient(
       150px circle at var(--mx) var(--my),
-      rgba(255, 255, 255, 0.55),
+      rgba(255, 255, 255, 0.48),
       transparent 70%
     );
   transition: opacity 280ms ease;
@@ -287,13 +672,15 @@ body {
 
 .dark .hengam-hero-spotlight,
 [data-hengam-theme="yalda"] .hengam-hero-spotlight,
+[data-hengam-theme="chaharshanbe-suri"] .hengam-hero-spotlight,
+[data-hengam-theme="mourning-ashura"] .hengam-hero-spotlight,
 [data-hengam-theme="autumn-fest"] .hengam-hero-spotlight,
-[data-hengam-theme="holiday-season"] .hengam-hero-spotlight {
+.dark[data-hengam-theme="holiday-season"] .hengam-hero-spotlight {
   background:
     radial-gradient(
       340px circle at var(--mx) var(--my),
-      rgba(56, 189, 248, 0.22),
-      rgba(139, 92, 246, 0.14) 45%,
+      var(--hero-spot-1),
+      var(--hero-spot-2) 45%,
       transparent 75%
     ),
     radial-gradient(
@@ -310,6 +697,127 @@ body {
   mask-image: radial-gradient(220px circle at var(--mx) var(--my), rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.18) 60%, transparent 100%);
   opacity: calc(0.35 + var(--spotlight-opacity) * 0.65);
   transition: opacity 280ms ease;
+}
+
+/* Festive Ambient Motion Keyframes */
+@keyframes hengamSleighGlide {
+  0% {
+    transform: translateX(108vw) translateY(6px);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.92;
+  }
+  48% {
+    transform: translateX(46vw) translateY(-10px);
+  }
+  92% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateX(-260px) translateY(4px);
+    opacity: 0;
+  }
+}
+
+@keyframes hengamSwallowGlide {
+  0% {
+    transform: translateX(-180px) translateY(8px);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateX(52vw) translateY(-12px);
+  }
+  90% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(108vw) translateY(6px);
+    opacity: 0;
+  }
+}
+
+@keyframes hengamTwinkleA {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(0.86); }
+}
+
+@keyframes hengamTwinkleB {
+  0%, 100% { opacity: 0.45; transform: scale(0.88); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes hengamFloatBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+.hengam-sleigh-run {
+  animation: hengamSleighGlide 28s linear infinite;
+}
+
+.hengam-swallow-run {
+  animation: hengamSwallowGlide 26s linear infinite;
+}
+
+.hengam-twinkle-a {
+  animation: hengamTwinkleA 2.2s ease-in-out infinite;
+}
+
+.hengam-twinkle-b {
+  animation: hengamTwinkleB 2.2s ease-in-out infinite;
+}
+
+.hengam-float-bob {
+  animation: hengamFloatBob 4.2s ease-in-out infinite;
+}
+
+/* Whole-app cohesive themed surfaces */
+.hengam-themed-header {
+  background-color: var(--surface-glass, var(--bg-surface));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.10);
+}
+
+.hengam-themed-header::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2.5px;
+  background: linear-gradient(
+    90deg,
+    var(--accent-primary),
+    var(--accent-secondary, var(--accent-primary)),
+    var(--accent-primary)
+  );
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.hengam-themed-panel {
+  background-color: var(--surface-glass, var(--bg-surface));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--surface-glow, var(--shadow-elevated));
+}
+
+.hengam-themed-quote {
+  background:
+    radial-gradient(circle at 90% 15%, var(--hero-glow-1), transparent 65%),
+    var(--bg-subtle);
+  border-inline-start: 3px solid var(--accent-primary);
+}
+
+.hengam-today-cell {
+  box-shadow: inset 0 0 0 1.5px var(--accent-primary), 0 0 18px -6px var(--hero-glow-1);
+  background: linear-gradient(150deg, var(--accent-soft), transparent 72%);
+}
+
+.hengam-sport-cell {
+  background: linear-gradient(160deg, var(--accent-soft), rgba(245, 158, 11, 0.05) 75%);
 }
 
 @media (prefers-reduced-motion: reduce) {

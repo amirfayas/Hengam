@@ -70,7 +70,7 @@ const ToastItem: React.FC<{
         lastTickRef.current = Date.now();
         setIsPaused(false);
       }}
-      className={`pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 shadow-[var(--shadow-elevated)] ${
+      className={`hengam-themed-panel pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-hairline)] p-3.5 ${
         isExiting ? 'hengam-toast-exit' : 'hengam-toast-enter'
       }`}
     >

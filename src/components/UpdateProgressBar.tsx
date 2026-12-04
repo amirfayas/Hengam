@@ -24,7 +24,7 @@ export const UpdateProgressBar: React.FC<UpdateProgressBarProps> = ({
       <div
         role="status"
         aria-live="polite"
-        className="relative overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/92 px-3.5 py-2 shadow-[var(--shadow-elevated)] backdrop-blur-md"
+        className="hengam-themed-panel relative overflow-hidden rounded-xl border border-[var(--border-hairline)] px-3.5 py-2"
       >
         <div className="flex items-center gap-2.5 text-xs whitespace-nowrap">
           <RefreshIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)] animate-[spin_1.6s_linear_infinite]" />

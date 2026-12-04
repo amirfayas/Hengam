@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ActiveThemeId,
   AppSettings,
   CalendarEvent,
   CalendarViewMode,
@@ -22,7 +23,7 @@ import {
   WEEKDAYS_FA_FULL,
   WEEKDAYS_FA_SHORT,
 } from '../i18n/translations';
-import { CategoryIcon, PlusIcon } from './Icons';
+import { CategoryIcon, PlusIcon, SportBadgeIcon, ThemeEmblemIcon } from './Icons';
 
 interface CalendarGridProps {
   viewMode: CalendarViewMode;
@@ -33,6 +34,7 @@ interface CalendarGridProps {
   events: CalendarEvent[];
   customOccasions: CustomOccasion[];
   settings: AppSettings;
+  activeTheme?: ActiveThemeId;
   onSelectDate: (iso: string) => void;
   onQuickCreateAtHour?: (iso: string, hour: number) => void;
   onEditEvent: (ev: CalendarEvent) => void;
@@ -47,6 +49,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
   events,
   customOccasions,
   settings,
+  activeTheme,
   onSelectDate,
   onQuickCreateAtHour,
   onEditEvent,
@@ -84,9 +87,9 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
     const cells = buildJalaliMonthGrid(viewYear, viewMonth, settings.weekStartsOnSaturday);
 
     return (
-      <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <div className="hengam-themed-panel flex flex-1 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)]">
         {/* Weekday header */}
-        <div className="grid grid-cols-7 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60">
+        <div className="grid grid-cols-7 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75">
           {weekdayOrder.map((satIdx) => {
             const full = lang === 'fa' ? WEEKDAYS_FA_FULL[satIdx] : WEEKDAYS_EN_FULL[satIdx];
             const short = lang === 'fa' ? WEEKDAYS_FA_SHORT[satIdx] : WEEKDAYS_EN_SHORT[satIdx];
@@ -113,6 +116,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
             const holidays = getHolidaysForDate(cell.iso, settings.holidayOriginsEnabled);
             const hasOfficial = holidays.some((h) => h.isOfficialHoliday) || isIranFridayHoliday(cell.iso);
             const hasObservance = holidays.length > 0 && !hasOfficial;
+            const sportHoliday = holidays.find((h) => Boolean(h.sportKind));
             const dayEvents = eventsByDate.get(cell.iso) || [];
             const dayOccasions = getCustomOccasionsForCell(cell);
 
@@ -122,26 +126,40 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                 type="button"
                 onClick={() => onSelectDate(cell.iso)}
                 className={`group relative flex min-h-[76px] sm:min-h-[96px] lg:min-h-[106px] flex-col justify-between border-b border-e border-[var(--border-hairline)] p-1.5 sm:p-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring-focus)] ${
+                  isToday && !isSelected ? 'hengam-today-cell' : ''
+                } ${
                   isSelected
                     ? 'bg-[var(--accent-soft)]'
                     : hasOfficial && cell.isCurrentMonth
-                    ? 'bg-[var(--holiday-bg)]/40 hover:bg-[var(--holiday-bg)]/70'
+                    ? 'bg-[var(--holiday-bg)]/45 hover:bg-[var(--holiday-bg)]/75'
+                    : sportHoliday && cell.isCurrentMonth
+                    ? 'hengam-sport-cell hover:bg-[var(--accent-soft)]'
                     : 'hover:bg-[var(--bg-subtle)]/70'
                 } ${!cell.isCurrentMonth ? 'opacity-40' : ''}`}
               >
-                {/* Top Row: Jalali day + Secondary dates */}
+                {/* Top Row: Jalali day + Sport/Festive sign + Secondary dates */}
                 <div className="flex w-full items-start justify-between gap-1">
-                  <span
-                    className={`tabular-nums inline-flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[13px] sm:text-sm font-semibold ${
-                      isToday
-                        ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
-                        : hasOfficial
-                        ? 'text-[var(--holiday-text)]'
-                        : 'text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {localizeDigits(cell.jalali.jd, lang)}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span
+                      className={`tabular-nums inline-flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[13px] sm:text-sm font-semibold ${
+                        isToday
+                          ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-sm'
+                          : hasOfficial
+                          ? 'text-[var(--holiday-text)]'
+                          : 'text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {localizeDigits(cell.jalali.jd, lang)}
+                    </span>
+                    {sportHoliday?.sportKind && (
+                      <span title={lang === 'fa' ? sportHoliday.titleFa : sportHoliday.titleEn}>
+                        <SportBadgeIcon kind={sportHoliday.sportKind} className="w-4 h-4 shrink-0" />
+                      </span>
+                    )}
+                    {isToday && activeTheme && !sportHoliday && (
+                      <ThemeEmblemIcon theme={activeTheme} className="w-3.5 h-3.5 shrink-0 opacity-90" />
+                    )}
+                  </div>
 
                   {(settings.showGregorian || settings.showHijri) && (
                     <div className="hidden sm:flex flex-col items-end text-[10px] leading-tight text-[var(--text-muted)] tabular-nums">
@@ -171,6 +189,8 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                       className={`hidden md:block truncate text-[11px] leading-tight font-medium ${
                         h.isOfficialHoliday
                           ? 'text-[var(--holiday-text)]'
+                          : h.origin === 'sports'
+                          ? 'text-[var(--accent-primary)]'
                           : 'text-[var(--observance-text)]'
                       }`}
                     >
@@ -226,12 +246,13 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
   if (viewMode === 'week') {
     const weekDays = buildWeekDays(selectedIso, settings.weekStartsOnSaturday);
     return (
-      <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <div className="hengam-themed-panel grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 overflow-hidden rounded-xl border border-[var(--border-hairline)]">
         {weekDays.map((cell) => {
           const isToday = cell.iso === todayIso;
           const isSelected = cell.iso === selectedIso;
           const holidays = getHolidaysForDate(cell.iso, settings.holidayOriginsEnabled);
           const hasOfficial = holidays.some((h) => h.isOfficialHoliday) || isIranFridayHoliday(cell.iso);
+          const sportHoliday = holidays.find((h) => Boolean(h.sportKind));
           const dayEvents = eventsByDate.get(cell.iso) || [];
           const weekdayLabel =
             lang === 'fa' ? WEEKDAYS_FA_FULL[cell.weekdayIndex] : WEEKDAYS_EN_FULL[cell.weekdayIndex];
@@ -241,7 +262,13 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
               key={cell.iso}
               onClick={() => onSelectDate(cell.iso)}
               className={`flex min-h-[160px] lg:min-h-[420px] cursor-pointer flex-col border-b lg:border-b-0 border-e border-[var(--border-hairline)] p-3 transition-colors ${
-                isSelected ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-subtle)]/50'
+                isToday && !isSelected ? 'hengam-today-cell' : ''
+              } ${
+                isSelected
+                  ? 'bg-[var(--accent-soft)]'
+                  : sportHoliday
+                  ? 'hengam-sport-cell hover:bg-[var(--accent-soft)]'
+                  : 'hover:bg-[var(--bg-subtle)]/50'
               }`}
             >
               <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
@@ -257,30 +284,38 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                     </div>
                   )}
                 </div>
-                <span
-                  className={`tabular-nums inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-sm font-semibold ${
-                    isToday
-                      ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
-                      : hasOfficial
-                      ? 'text-[var(--holiday-text)]'
-                      : 'text-[var(--text-primary)]'
-                  }`}
-                >
-                  {localizeDigits(cell.jalali.jd, lang)}
-                </span>
+                <div className="flex items-center gap-1">
+                  {sportHoliday?.sportKind && (
+                    <SportBadgeIcon kind={sportHoliday.sportKind} className="w-4 h-4 shrink-0" />
+                  )}
+                  <span
+                    className={`tabular-nums inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-sm font-semibold ${
+                      isToday
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                        : hasOfficial
+                        ? 'text-[var(--holiday-text)]'
+                        : 'text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {localizeDigits(cell.jalali.jd, lang)}
+                  </span>
+                </div>
               </div>
 
               <div className="mt-2.5 flex flex-1 flex-col gap-1.5 overflow-y-auto">
                 {holidays.map((h) => (
                   <div
                     key={h.id}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium ${
+                    className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium ${
                       h.isOfficialHoliday
                         ? 'bg-[var(--holiday-bg)] text-[var(--holiday-text)]'
+                        : h.origin === 'sports'
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent-primary)]'
                         : 'bg-[var(--observance-bg)] text-[var(--observance-text)]'
                     }`}
                   >
-                    {lang === 'fa' ? h.titleFa : h.titleEn}
+                    {h.sportKind && <SportBadgeIcon kind={h.sportKind} className="w-3.5 h-3.5 shrink-0" />}
+                    <span className="truncate">{lang === 'fa' ? h.titleFa : h.titleEn}</span>
                   </div>
                 ))}
 
@@ -323,16 +358,23 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
   const selectedJalali = isoToJalali(selectedIso);
   const selectedHolidays = getHolidaysForDate(selectedIso, settings.holidayOriginsEnabled);
 
+  const selectedSportHoliday = selectedHolidays.find((h) => Boolean(h.sportKind));
+
   return (
-    <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+    <div className="hengam-themed-panel flex flex-1 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 px-4 py-3">
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-[var(--text-primary)]">
             {localizeDigits(selectedJalali.jd, lang)}
-          </span>{' '}
-          <span className="text-xs text-[var(--text-secondary)]">
-            {selectedHolidays.map((h) => (lang === 'fa' ? h.titleFa : h.titleEn)).join(' · ')}
           </span>
+          {selectedSportHoliday?.sportKind && (
+            <SportBadgeIcon kind={selectedSportHoliday.sportKind} className="w-4 h-4 shrink-0" />
+          )}
+          {selectedHolidays.length > 0 && (
+            <span className="text-xs text-[var(--text-secondary)]">
+              {selectedHolidays.map((h) => (lang === 'fa' ? h.titleFa : h.titleEn)).join(' · ')}
+            </span>
+          )}
         </div>
         <div className="text-xs text-[var(--text-muted)] tabular-nums">
           {localizeDigits(selectedEvents.length, lang)} {t.eventsCount}

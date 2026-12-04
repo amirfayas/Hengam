@@ -110,7 +110,7 @@ export const DateConverterModal: React.FC<DateConverterModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-elevated)]"
+        className="hengam-themed-panel w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border-hairline)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

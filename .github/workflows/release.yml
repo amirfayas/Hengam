@@ -63,35 +63,41 @@ jobs:
           if [ -z "$CSC_LINK" ]; then
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
+          npx tsc --noEmit
+          node --check electron/main.cjs electron/preload.cjs electron/updater.cjs
           npm run build:exe
-          tar -czf "release/hengam-app-${{ steps.meta.outputs.version }}.tar.gz" -C dist .
+          tar --format=ustar -czf "release/hengam-app-${{ steps.meta.outputs.version }}.tar.gz" -C dist .
+          node -e "const u=require('./electron/updater.cjs'), fs=require('fs'), p=require('path'); const tmp=p.join(require('os').tmpdir(),'hengam-ci-check'); u.extractTarGz('release/hengam-app-${{ steps.meta.outputs.version }}.tar.gz', tmp); if(!fs.existsSync(p.join(tmp,'index.html'))) process.exit(1); console.log('Bundle verified cleanly.');"
 
       - name: Compute SHA-256 and update latest.json
         if: steps.check_tag.outputs.exists == 'false'
-        shell: pwsh
+        shell: bash
         run: |
-          $ver = "${{ steps.meta.outputs.version }}"
-          $shellVer = [int]"${{ steps.meta.outputs.shell_version }}"
-          $tag = "${{ steps.meta.outputs.tag }}"
-          $exe = "release\Hengam.exe"
-          $bundle = "release\hengam-app-$ver.tar.gz"
-          $exeHash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-          $bundleHash = (Get-FileHash $bundle -Algorithm SHA256).Hash.ToLower()
-          $repo = "${{ github.repository }}"
-          $manifest = Get-Content latest.json -Raw -Encoding utf8 | ConvertFrom-Json
-          if (Test-Path release-notes.json) {
-            $rn = Get-Content release-notes.json -Raw -Encoding utf8 | ConvertFrom-Json
-            if ($rn.notesFa) { $manifest.notesFa = $rn.notesFa }
-            if ($rn.notesEn) { $manifest.notesEn = $rn.notesEn }
-          }
-          $manifest.version = $ver
-          $manifest | Add-Member -NotePropertyName "shellVersion" -NotePropertyValue $shellVer -Force
-          $manifest.releaseDate = (Get-Date -Format "yyyy-MM-dd")
-          $manifest.downloadUrl = "https://github.com/$repo/releases/download/$tag/Hengam.exe"
-          $manifest.sha256 = $exeHash
-          $manifest | Add-Member -NotePropertyName "bundleUrl" -NotePropertyValue "https://github.com/$repo/releases/download/$tag/hengam-app-$ver.tar.gz" -Force
-          $manifest | Add-Member -NotePropertyName "bundleSha256" -NotePropertyValue $bundleHash -Force
-          $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path latest.json -Encoding utf8
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const ver = "${{ steps.meta.outputs.version }}";
+            const shellVer = Number("${{ steps.meta.outputs.shell_version }}");
+            const tag = "${{ steps.meta.outputs.tag }}";
+            const repo = "${{ github.repository }}";
+            const sha = (f) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex").toLowerCase();
+            const exeHash = sha("release/Hengam.exe");
+            const bundleHash = sha(`release/hengam-app-${ver}.tar.gz`);
+            const manifest = JSON.parse(fs.readFileSync("latest.json", "utf8").replace(/^\uFEFF/, ""));
+            if (fs.existsSync("release-notes.json")) {
+              const rn = JSON.parse(fs.readFileSync("release-notes.json", "utf8").replace(/^\uFEFF/, ""));
+              if (rn.notesFa) manifest.notesFa = rn.notesFa;
+              if (rn.notesEn) manifest.notesEn = rn.notesEn;
+            }
+            manifest.version = ver;
+            manifest.shellVersion = shellVer;
+            manifest.releaseDate = new Date().toISOString().slice(0, 10);
+            manifest.downloadUrl = `https://github.com/${repo}/releases/download/${tag}/Hengam.exe`;
+            manifest.sha256 = exeHash;
+            manifest.bundleUrl = `https://github.com/${repo}/releases/download/${tag}/hengam-app-${ver}.tar.gz`;
+            manifest.bundleSha256 = bundleHash;
+            fs.writeFileSync("latest.json", JSON.stringify(manifest, null, 2) + "\n", "utf8");
+          '
 
       - name: Publish GitHub Release
         if: steps.check_tag.outputs.exists == 'false'
@@ -114,5 +120,6 @@ jobs:
           git add latest.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: update latest.json for v${{ steps.meta.outputs.version }}"
+            git pull --rebase origin main
             git push
           fi

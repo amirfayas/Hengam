@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppSettings,
   CalendarEvent,
   CalendarViewMode,
   CustomOccasion,
   DayRecord,
+  DynamicThemeId,
   HengamNotification,
   UpdateProgress,
   WeatherData,
@@ -30,7 +31,13 @@ import {
   getCachedWeather,
 } from './services/weather';
 import { checkGithubUpdate, UpdateCheckResult } from './services/updater';
-import { loadPersistedState, savePersistedState } from './services/storage';
+import {
+  hasLocalPersistedState,
+  HengamPersistedState,
+  loadPersistedState,
+  normalizePersistedState,
+  savePersistedState,
+} from './services/storage';
 import { parseQuickAddText } from './utils/nlpParser';
 import { analyzeSchedulingConflicts } from './utils/conflicts';
 import {
@@ -55,6 +62,7 @@ import {
   SearchIcon,
   SettingsGearIcon,
   SunIcon,
+  ThemeEmblemIcon,
   VolumeIcon,
   WeatherIcon,
 } from './components/Icons';
@@ -68,6 +76,7 @@ import { AboutModal } from './components/AboutModal';
 import { DateConverterModal } from './components/DateConverterModal';
 import { NotificationCenter } from './components/NotificationCenter';
 import { UpdateProgressBar } from './components/UpdateProgressBar';
+import { FestiveAtmosphere } from './components/FestiveAtmosphere';
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -120,12 +129,59 @@ export default function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [releaseNotesText, setReleaseNotesText] = useState<string | null>(null);
   const [updateProgress, setUpdateProgress] = useState<UpdateProgress | null>(null);
+  const portableHydratedRef = useRef<boolean>(false);
 
   const lang = settings.language;
   const t = TRANSLATIONS[lang];
 
+  // Hydrate portable desktop JSON state on launch (if moving Hengam.exe across PCs)
+  useEffect(() => {
+    let active = true;
+    const desktopBridge = (window as unknown as {
+      hengamDesktop?: {
+        isDesktop?: boolean;
+        loadPortableState?: () => Promise<Partial<HengamPersistedState> | null>;
+      };
+    }).hengamDesktop;
+
+    if (!desktopBridge?.isDesktop || !desktopBridge.loadPortableState) {
+      portableHydratedRef.current = true;
+      return;
+    }
+
+    const hadLocal = hasLocalPersistedState();
+    desktopBridge
+      .loadPortableState()
+      .then((portableData) => {
+        if (!active || !portableData) return;
+        const normalized = normalizePersistedState(portableData);
+        const localEmpty =
+          !hadLocal ||
+          (events.length === 0 &&
+            Object.keys(dayRecords).length === 0 &&
+            customOccasions.length === 0);
+        if (localEmpty) {
+          setSettings(normalized.settings);
+          setEvents(normalized.events);
+          setDayRecords(normalized.dayRecords);
+          setCustomOccasions(normalized.customOccasions);
+          setNotifiedKeys(normalized.notifiedKeys);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) portableHydratedRef.current = true;
+      });
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Persist state changes
   useEffect(() => {
+    if (!portableHydratedRef.current) return;
     savePersistedState({
       settings,
       events,
@@ -143,14 +199,14 @@ export default function App() {
   }, [lang]);
 
   // Resolve and apply Dynamic / Base Theme
-  const { activeTheme, detectedDynamic, isUsingDynamic } = useMemo(
+  const { activeTheme, detectedDynamic, isUsingDynamic, isDarkResolved } = useMemo(
     () => resolveActiveTheme(settings, todayIso),
     [settings, todayIso]
   );
 
   useEffect(() => {
-    applyThemeToDom(activeTheme);
-  }, [activeTheme]);
+    applyThemeToDom(activeTheme, settings.baseTheme === 'dark');
+  }, [activeTheme, settings.baseTheme]);
 
   // Live Clock Tick
   useEffect(() => {
@@ -311,11 +367,12 @@ export default function App() {
     };
   }, [lang, pushNotification, runUpdateCheck, settings.autoCheckUpdates, t.updateCompletedBody, t.updateCompletedTitle]);
 
-  // Holiday Eve, Holiday Day, and Event Reminder Scheduler
+  // Holiday Eve, Holiday Day, and Event Reminder Scheduler (30s interval, no 1s churn)
   useEffect(() => {
     const checkSchedule = () => {
-      const currentHHMM = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-      const currentTotalMins = now.getHours() * 60 + now.getMinutes();
+      const current = new Date();
+      const currentHHMM = `${pad2(current.getHours())}:${pad2(current.getMinutes())}`;
+      const currentTotalMins = current.getHours() * 60 + current.getMinutes();
 
       // 1. Day-of Holiday Notification
       if (settings.holidayNotifyDay && currentHHMM >= settings.holidayNotifyDayTime) {
@@ -385,7 +442,6 @@ export default function App() {
     events,
     lang,
     notifiedKeys,
-    now,
     pushNotification,
     settings.holidayNotifyDay,
     settings.holidayNotifyDayTime,
@@ -402,17 +458,25 @@ export default function App() {
     setSettings((prev) => ({ ...prev, ...patch }));
   };
 
-  const isDarkThemeActive = useMemo(
-    () => ['dark', 'yalda', 'autumn-fest', 'holiday-season'].includes(activeTheme),
-    [activeTheme]
-  );
+  const isDarkThemeActive = isDarkResolved;
 
   const handleToggleLightDark = () => {
     const nextTheme = isDarkThemeActive ? 'light' : 'dark';
-    updateSettings({
-      baseTheme: nextTheme,
-      dynamicThemeOverride: nextTheme,
-    });
+    const supportsDualMode =
+      activeTheme in DYNAMIC_THEME_CATALOG &&
+      Boolean(DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].supportsLightAndDark);
+
+    if (supportsDualMode) {
+      updateSettings({
+        baseTheme: nextTheme,
+      });
+    } else {
+      updateSettings({
+        baseTheme: nextTheme,
+        dynamicThemeOverride: detectedDynamic ? nextTheme : null,
+        dynamicThemeOverrideDate: detectedDynamic ? todayIso : null,
+      });
+    }
     playMinimalSound('toggle', settings.soundEnabled, settings.soundVolume, settings.focusMode);
   };
 
@@ -590,16 +654,40 @@ export default function App() {
   } ${localizeDigits(viewYear, lang)}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="relative flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Dynamic Seasonal & Occasion Visual Atmosphere */}
+      <FestiveAtmosphere
+        activeTheme={activeTheme}
+        todayIso={todayIso}
+        focusMode={settings.focusMode}
+        isDark={isDarkResolved}
+        language={lang}
+      />
+
       {/* Clean 3-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+      <header className="hengam-themed-header sticky top-0 z-30 border-b border-[var(--border-hairline)]">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 lg:gap-8 px-4 sm:px-6 py-3">
-          {/* Zone 1: Brand Wordmark */}
+          {/* Zone 1: Brand Wordmark + Seasonal Emblem */}
           <div className="flex items-center gap-2.5 shrink-0">
             <HengamLogoMark className="w-7 h-7 text-[var(--text-primary)]" />
             <span className="text-lg font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0">
               {t.appName}
             </span>
+            {activeTheme in DYNAMIC_THEME_CATALOG && (
+              <span
+                title={
+                  lang === 'fa'
+                    ? DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleFa
+                    : DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleEn
+                }
+                className="hidden sm:inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-primary)]"
+              >
+                <ThemeEmblemIcon theme={activeTheme} className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden xl:inline whitespace-nowrap">
+                  {t.dynamicThemeNames[activeTheme as DynamicThemeId]}
+                </span>
+              </span>
+            )}
           </div>
 
           {/* Zone 2: Clean Single-Line Navigation & View Links */}
@@ -733,11 +821,11 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 sm:px-6 py-4">
+      <main className="relative z-20 mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 sm:px-6 py-4">
         {/* Workspace Toolbar: Period Navigation, Dynamic Theme Control, Quick Controls */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5">
+            <div className="hengam-themed-panel flex items-center rounded-lg border border-[var(--border-hairline)] p-0.5">
               <button
                 type="button"
                 onClick={() => navigatePeriod(-1)}
@@ -790,11 +878,8 @@ export default function App() {
 
             {/* Dynamic Holiday Theme Status & Quick Revert/Lock */}
             {detectedDynamic && (
-              <div className="flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs">
-                <span
-                  className="h-2.5 w-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: DYNAMIC_THEME_CATALOG[detectedDynamic].accentSwatch }}
-                />
+              <div className="hengam-themed-panel flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs">
+                <ThemeEmblemIcon theme={detectedDynamic} className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline text-[var(--text-secondary)] whitespace-nowrap">
                   {isUsingDynamic
                     ? lang === 'fa'
@@ -808,6 +893,8 @@ export default function App() {
                     updateSettings({
                       dynamicThemeOverride:
                         activeTheme === detectedDynamic ? settings.baseTheme : null,
+                      dynamicThemeOverrideDate:
+                        activeTheme === detectedDynamic ? todayIso : null,
                     })
                   }
                   className="text-[11px] font-medium text-[var(--accent-primary)] hover:underline whitespace-nowrap"
@@ -841,7 +928,7 @@ export default function App() {
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 settings.focusMode
                   ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  : 'hengam-themed-panel border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <MoonFocusIcon className="w-3.5 h-3.5" />
@@ -855,7 +942,7 @@ export default function App() {
               type="button"
               onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
               aria-label={t.soundEnabledLabel}
-              className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="hengam-themed-panel rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               <VolumeIcon muted={!settings.soundEnabled} className="w-4 h-4" />
             </button>
@@ -867,7 +954,7 @@ export default function App() {
                 updateSettings({ language: lang === 'fa' ? 'en' : 'fa' });
                 playMinimalSound('toggle', settings.soundEnabled, settings.soundVolume, settings.focusMode);
               }}
-              className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="hengam-themed-panel rounded-lg border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               {lang === 'fa' ? 'EN' : 'فا'}
             </button>
@@ -877,7 +964,7 @@ export default function App() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={t.searchPlaceholder}
-              className="md:hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)]"
+              className="md:hidden hengam-themed-panel rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]"
             >
               <SearchIcon className="w-4 h-4" />
             </button>
@@ -885,7 +972,7 @@ export default function App() {
               type="button"
               onClick={() => setConverterOpen(true)}
               aria-label={t.dateConverter}
-              className="md:hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)]"
+              className="md:hidden hengam-themed-panel rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]"
             >
               <ConverterArrowsIcon className="w-4 h-4" />
             </button>
@@ -893,7 +980,7 @@ export default function App() {
               type="button"
               onClick={() => setAboutOpen(true)}
               aria-label={t.about}
-              className="md:hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)]"
+              className="md:hidden hengam-themed-panel rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]"
             >
               <InfoIcon className="w-4 h-4" />
             </button>
@@ -901,7 +988,7 @@ export default function App() {
         </div>
 
         {/* Smart Natural-Language Quick-Add Bar */}
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5">
+        <div className="hengam-themed-panel rounded-xl border border-[var(--border-hairline)] px-3.5 py-2.5">
           <form onSubmit={handleQuickAddSubmit} className="flex items-center gap-2.5">
             <PlusIcon className="w-4 h-4 shrink-0 text-[var(--accent-primary)]" />
             <input
@@ -960,6 +1047,7 @@ export default function App() {
               dayRecord={dayRecords[todayIso]}
               weather={weather}
               settings={settings}
+              activeTheme={activeTheme}
               onSelectToday={() => jumpToDate(todayIso)}
               onAddEventForToday={() => {
                 jumpToDate(todayIso);
@@ -976,6 +1064,7 @@ export default function App() {
               events={events}
               customOccasions={customOccasions}
               settings={settings}
+              activeTheme={activeTheme}
               onSelectDate={jumpToDate}
               onQuickCreateAtHour={(iso, hour) => {
                 setSelectedIso(iso);
@@ -996,6 +1085,7 @@ export default function App() {
             dayRecord={currentDayRecord}
             customOccasions={customOccasions}
             settings={settings}
+            activeTheme={activeTheme}
             onAddEventClick={() => setEventModalState({ open: true, editing: null })}
             onEditEvent={(ev) => setEventModalState({ open: true, editing: ev })}
             onDeleteEvent={handleDeleteEvent}
@@ -1047,6 +1137,7 @@ export default function App() {
           settings={settings}
           detectedDynamic={detectedDynamic}
           activeTheme={activeTheme}
+          todayIso={todayIso}
           detectedTimezone={detectedTimezone}
           onUpdateSettings={updateSettings}
           onTestHolidayNotification={triggerPreviewHolidayNotification}

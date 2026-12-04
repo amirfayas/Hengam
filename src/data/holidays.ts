@@ -1,5 +1,6 @@
 import { AppSettings, HolidayItem } from '../types/calendar';
 import { isoToHijri, isoToJalali, isLeapJalaaliYear, parseIsoDate, getPersianWeekdayIndex } from '../utils/calendars';
+import { getSportEventsForDate } from './sports';
 
 interface FixedHolidayDef {
   month: number;
@@ -125,6 +126,7 @@ export function getHolidaysForDate(
     if (origin === 'iran-official') return enabledOrigins.iranOfficial;
     if (origin === 'iran-religious') return enabledOrigins.iranReligious;
     if (origin === 'iran-cultural') return enabledOrigins.iranCultural;
+    if (origin === 'sports') return enabledOrigins.sportsEvents ?? true;
     return enabledOrigins.usInternational;
   };
 
@@ -278,6 +280,11 @@ export function getHolidaysForDate(
         titleEn: 'Holiday Season Begins',
       });
     }
+  }
+
+  // 4. Global Major Sports Tournaments & Observances
+  if (allow('sports')) {
+    results.push(...getSportEventsForDate(iso));
   }
 
   return results;

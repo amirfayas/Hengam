@@ -15,6 +15,7 @@ interface SettingsModalProps {
   settings: AppSettings;
   detectedDynamic: DynamicThemeId | null;
   activeTheme: ActiveThemeId;
+  todayIso: string;
   detectedTimezone: string;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onTestHolidayNotification: () => void;
@@ -28,6 +29,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   detectedDynamic,
   activeTheme,
+  todayIso,
   detectedTimezone,
   onUpdateSettings,
   onTestHolidayNotification,
@@ -62,7 +64,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-elevated)]"
+        className="hengam-themed-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)]"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
@@ -195,7 +197,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={() =>
                         onUpdateSettings({
                           baseTheme: mode,
-                          dynamicThemeOverride: mode,
+                          dynamicThemeOverride: detectedDynamic ? mode : null,
+                          dynamicThemeOverrideDate: detectedDynamic ? todayIso : null,
                         })
                       }
                       className={`rounded-xl border px-3 py-2.5 text-center font-medium transition-colors ${
@@ -258,6 +261,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onUpdateSettings({
                           dynamicThemeOverride:
                             activeTheme === detectedDynamic ? settings.baseTheme : null,
+                          dynamicThemeOverrideDate:
+                            activeTheme === detectedDynamic ? todayIso : null,
                         })
                       }
                       className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
@@ -285,6 +290,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={() =>
                           onUpdateSettings({
                             dynamicThemeOverride: selected ? null : id,
+                            dynamicThemeOverrideDate: null,
                           })
                         }
                         className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-start transition-colors ${
@@ -515,13 +521,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     ['iranReligious', t.originIranReligious],
                     ['iranCultural', t.originIranCultural],
                     ['usInternational', t.originUsInternational],
+                    ['sportsEvents', t.originSportsEvents],
                   ] as const
                 ).map(([key, label]) => (
                   <label key={key} className="flex items-center justify-between gap-4 cursor-pointer">
                     <span className="text-[var(--text-secondary)]">{label}</span>
                     <input
                       type="checkbox"
-                      checked={settings.holidayOriginsEnabled[key]}
+                      checked={settings.holidayOriginsEnabled[key] ?? true}
                       onChange={(e) =>
                         onUpdateSettings({
                           holidayOriginsEnabled: {

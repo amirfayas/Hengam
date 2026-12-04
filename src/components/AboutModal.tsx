@@ -27,7 +27,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-elevated)]"
+        className="hengam-themed-panel w-full max-w-md rounded-2xl border border-[var(--border-hairline)] p-6"
       >
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">

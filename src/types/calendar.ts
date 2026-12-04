@@ -1,11 +1,30 @@
 export type Language = 'fa' | 'en';
 export type CalendarViewMode = 'month' | 'week' | 'day';
 export type BaseThemeMode = 'light' | 'dark' | 'paper';
-export type DynamicThemeId = 'nowruz' | 'yalda' | 'autumn-fest' | 'holiday-season';
+export type DynamicThemeId =
+  | 'nowruz'
+  | 'yalda'
+  | 'chaharshanbe-suri'
+  | 'eid-celebration'
+  | 'mourning-ashura'
+  | 'iran-celebration'
+  | 'love-day'
+  | 'autumn-fest'
+  | 'holiday-season'
+  | 'world-cup'
+  | 'olympics'
+  | 'winter-olympics';
 export type ActiveThemeId = BaseThemeMode | DynamicThemeId;
 
 export type EventCategory = 'work' | 'personal' | 'health' | 'finance' | 'occasion';
-export type HolidayOrigin = 'iran-official' | 'iran-religious' | 'iran-cultural' | 'us-official' | 'international';
+export type HolidayOrigin =
+  | 'iran-official'
+  | 'iran-religious'
+  | 'iran-cultural'
+  | 'us-official'
+  | 'international'
+  | 'sports';
+export type SportKind = 'world-cup' | 'olympics' | 'winter-olympics' | 'sports-day';
 
 export interface JalaliDate {
   jy: number;
@@ -29,6 +48,7 @@ export interface HolidayItem {
   id: string;
   origin: HolidayOrigin;
   isOfficialHoliday: boolean;
+  sportKind?: SportKind;
   titleFa: string;
   titleEn: string;
   descriptionFa?: string;
@@ -104,6 +124,7 @@ export interface AppSettings {
   baseTheme: BaseThemeMode;
   dynamicThemesEnabled: boolean;
   dynamicThemeOverride: ActiveThemeId | null;
+  dynamicThemeOverrideDate?: string | null;
   lockDynamicTheme: boolean;
   showGregorian: boolean;
   showHijri: boolean;
@@ -124,6 +145,7 @@ export interface AppSettings {
     iranReligious: boolean;
     iranCultural: boolean;
     usInternational: boolean;
+    sportsEvents?: boolean;
   };
   focusMode: boolean;
   githubRepo: string; // e.g. amirfayas/Hengam

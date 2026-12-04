@@ -91,7 +91,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-elevated)]"
+        className="hengam-themed-panel w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-hairline)]"
       >
         <div className="flex items-center gap-3 border-b border-[var(--border-hairline)] px-4 py-3">
           <SearchIcon className="w-4 h-4 shrink-0 text-[var(--text-muted)]" />
