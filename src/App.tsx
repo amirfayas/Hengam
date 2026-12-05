@@ -7,11 +7,14 @@ import {
   DayRecord,
   DynamicThemeId,
   HengamNotification,
+  RescheduleSuggestion,
+  UpdateManifest,
   UpdateProgress,
   WeatherData,
 } from './types/calendar';
 import {
   addDaysIso,
+  formatJalaliFull,
   formatJalaliShort,
   getTodayIso,
   isoToJalali,
@@ -21,16 +24,16 @@ import {
   applyThemeToDom,
   DYNAMIC_THEME_CATALOG,
   resolveActiveTheme,
+  resolvePreferredBaseDark,
 } from './utils/themes';
 import { playMinimalSound } from './utils/sound';
 import {
   CITY_PRESETS,
   detectCityFromTimezone,
   fetchWeatherForCity,
-  formatTemperature,
   getCachedWeather,
 } from './services/weather';
-import { checkGithubUpdate, UpdateCheckResult } from './services/updater';
+import { getEffectiveAppVersion, UpdateCheckResult } from './services/updater';
 import {
   hasLocalPersistedState,
   HengamPersistedState,
@@ -38,48 +41,80 @@ import {
   normalizePersistedState,
   savePersistedState,
 } from './services/storage';
-import { parseQuickAddText } from './utils/nlpParser';
-import { analyzeSchedulingConflicts } from './utils/conflicts';
 import {
-  JALALI_MONTHS_EN,
-  JALALI_MONTHS_FA,
-  localizeDigits,
-  TRANSLATIONS,
-} from './i18n/translations';
+  createBackupSnapshot,
+  isBackupDue,
+  LocalBackupSnapshot,
+  saveBackupSnapshot,
+} from './services/backup';
+import { parseQuickAddText } from './utils/nlpParser';
+import {
+  analyzeSchedulingConflicts,
+  isClockInQuietHours,
+  suggestRescheduleAlternatives,
+} from './utils/conflicts';
+import {
+  applyDesktopThemeIcon,
+  checkUpdatesForPlatform,
+  restartApplication,
+  sendPlatformNotification,
+} from './adapters/platform';
+import { localizeDigits, TRANSLATIONS } from './i18n/translations';
 import {
   CalendarDayIcon,
   CalendarMonthIcon,
   CalendarWeekIcon,
   CategoryIcon,
-  ChevronIcon,
-  ConverterArrowsIcon,
-  HengamLogoMark,
-  InfoIcon,
   LockIcon,
-  MoonFocusIcon,
-  MoonIcon,
   PlusIcon,
-  SearchIcon,
-  SettingsGearIcon,
-  SunIcon,
   ThemeEmblemIcon,
-  VolumeIcon,
-  WeatherIcon,
+  TimeTravelIcon,
 } from './components/Icons';
+import { TopBar } from './components/TopBar';
+import { HamburgerMenu } from './components/HamburgerMenu';
 import { CalendarGrid } from './components/CalendarGrid';
 import { TodayHeroCard } from './components/TodayHeroCard';
 import { DayDetailSidebar } from './components/DayDetailSidebar';
 import { EventModal } from './components/EventModal';
 import { SearchModal } from './components/SearchModal';
-import { SettingsModal } from './components/SettingsModal';
+import { SettingsModal, SettingsTab } from './components/SettingsModal';
 import { AboutModal } from './components/AboutModal';
 import { DateConverterModal } from './components/DateConverterModal';
+import { TimeTravelModal } from './components/TimeTravelModal';
 import { NotificationCenter } from './components/NotificationCenter';
-import { UpdateProgressBar } from './components/UpdateProgressBar';
+import { RestartUpdateModal } from './components/RestartUpdateModal';
 import { FestiveAtmosphere } from './components/FestiveAtmosphere';
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
+}
+
+function getClockPartsInTimeZone(
+  date: Date,
+  timeZone: string
+): { hour: number; minute: number; second: number } {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(date);
+    const hour = Number(parts.find((p) => p.type === 'hour')?.value);
+    const minute = Number(parts.find((p) => p.type === 'minute')?.value);
+    const second = Number(parts.find((p) => p.type === 'second')?.value);
+    if (Number.isFinite(hour) && Number.isFinite(minute) && Number.isFinite(second)) {
+      return { hour: hour % 24, minute, second };
+    }
+  } catch {
+    // fallback below
+  }
+  return {
+    hour: date.getHours(),
+    minute: date.getMinutes(),
+    second: date.getSeconds(),
+  };
 }
 
 export default function App() {
@@ -100,12 +135,31 @@ export default function App() {
     []
   );
 
+  const selectedWeatherCity = useMemo(() => {
+    if (settings.weatherAutoDetect) {
+      return detectCityFromTimezone(detectedTimezone);
+    }
+    return (
+      settings.customWeatherCity ||
+      CITY_PRESETS.find((c) => c.id === settings.weatherCityId) ||
+      detectCityFromTimezone(detectedTimezone)
+    );
+  }, [
+    detectedTimezone,
+    settings.customWeatherCity,
+    settings.weatherAutoDetect,
+    settings.weatherCityId,
+  ]);
+
+  const activeTimezone = selectedWeatherCity.timezone || detectedTimezone;
+
   const [now, setNow] = useState<Date>(() => new Date());
+  const nowMinuteBucket = Math.floor(now.getTime() / 60000);
   const todayIso = useMemo(
-    () => getTodayIso(detectedTimezone),
-    // recalculate when date ticks over midnight
+    () => getTodayIso(activeTimezone),
+    // recalculate across minute boundaries for half-hour / foreign timezones
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [detectedTimezone, now.getDate(), now.getHours()]
+    [activeTimezone, nowMinuteBucket]
   );
 
   const initialJalaliToday = useMemo(() => isoToJalali(todayIso), [todayIso]);
@@ -117,7 +171,9 @@ export default function App() {
   const [quickAddText, setQuickAddText] = useState('');
   const [weather, setWeather] = useState<WeatherData | null>(() => getCachedWeather());
   const [notifications, setNotifications] = useState<HengamNotification[]>([]);
+  const [rescheduleSuggestions, setRescheduleSuggestions] = useState<RescheduleSuggestion[]>([]);
 
+  const [menuOpen, setMenuOpen] = useState(false);
   const [eventModalState, setEventModalState] = useState<{
     open: boolean;
     editing: CalendarEvent | null;
@@ -125,10 +181,21 @@ export default function App() {
   }>({ open: false, editing: null });
   const [searchOpen, setSearchOpen] = useState(false);
   const [converterOpen, setConverterOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [timeTravelOpen, setTimeTravelOpen] = useState(false);
+  const [timeTravelActiveIso, setTimeTravelActiveIso] = useState<string | null>(null);
+  const [settingsModalState, setSettingsModalState] = useState<{
+    open: boolean;
+    tab: SettingsTab;
+  }>({ open: false, tab: 'general' });
   const [aboutOpen, setAboutOpen] = useState(false);
   const [releaseNotesText, setReleaseNotesText] = useState<string | null>(null);
   const [updateProgress, setUpdateProgress] = useState<UpdateProgress | null>(null);
+  const [readyUpdateManifest, setReadyUpdateManifest] = useState<UpdateManifest | null>(null);
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false
+  );
   const portableHydratedRef = useRef<boolean>(false);
 
   const lang = settings.language;
@@ -179,34 +246,97 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Persist state changes
-  useEffect(() => {
-    if (!portableHydratedRef.current) return;
-    savePersistedState({
+  const currentPersistedState: HengamPersistedState = useMemo(
+    () => ({
       settings,
       events,
       dayRecords,
       customOccasions,
       notifiedKeys,
-    });
-  }, [settings, events, dayRecords, customOccasions, notifiedKeys]);
+    }),
+    [customOccasions, dayRecords, events, notifiedKeys, settings]
+  );
+
+  const latestStateRef = useRef<HengamPersistedState>(currentPersistedState);
+  useEffect(() => {
+    latestStateRef.current = currentPersistedState;
+  }, [currentPersistedState]);
+
+  // Persist state changes
+  useEffect(() => {
+    if (!portableHydratedRef.current) return;
+    savePersistedState(currentPersistedState);
+  }, [currentPersistedState]);
+
+  // Silent periodic automatic local backup (zero popups or UI interruption)
+  useEffect(() => {
+    const runSilentBackupCheck = () => {
+      if (!portableHydratedRef.current) return;
+      const current = latestStateRef.current;
+      if (!isBackupDue(current.settings.autoBackupFrequency, current.settings.lastAutoBackupAt)) {
+        return;
+      }
+      const snap = createBackupSnapshot(current, 'auto', getEffectiveAppVersion());
+      saveBackupSnapshot(snap);
+      setSettings((prev) => ({
+        ...prev,
+        lastAutoBackupAt: snap.createdAt,
+      }));
+    };
+
+    const initialTimer = window.setTimeout(runSilentBackupCheck, 6000);
+    const intervalTimer = window.setInterval(runSilentBackupCheck, 15 * 60 * 1000);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalTimer);
+    };
+  }, [settings.autoBackupFrequency]);
+
+  // Listen to system dark mode preference when baseTheme is 'auto'
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setSystemPrefersDark(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   // Sync HTML lang, dir, and title
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-    document.title = lang === 'fa' ? 'هنگام — تقویم هوشمند شمسی' : 'Hengam — Smart Persian Calendar';
+    document.title = lang === 'fa' ? 'هنگام — تقویم هوشمند زنده' : 'Hengam — Smart Living Calendar';
   }, [lang]);
 
-  // Resolve and apply Dynamic / Base Theme
+  // Resolve and apply Dynamic / Base Theme + Windows Desktop Icon adaptation
   const { activeTheme, detectedDynamic, isUsingDynamic, isDarkResolved } = useMemo(
-    () => resolveActiveTheme(settings, todayIso),
-    [settings, todayIso]
+    () => {
+      void systemPrefersDark;
+      return resolveActiveTheme(settings, todayIso);
+    },
+    [settings, systemPrefersDark, todayIso]
   );
 
   useEffect(() => {
-    applyThemeToDom(activeTheme, settings.baseTheme === 'dark');
-  }, [activeTheme, settings.baseTheme]);
+    const preferDark = resolvePreferredBaseDark(settings.baseTheme);
+    applyThemeToDom(
+      activeTheme,
+      preferDark,
+      settings.animationIntensity,
+      settings.typographyScale,
+      settings.layoutDensity
+    );
+    applyDesktopThemeIcon(activeTheme, settings.desktopIconAdaptation);
+  }, [
+    activeTheme,
+    settings.animationIntensity,
+    settings.baseTheme,
+    settings.desktopIconAdaptation,
+    settings.layoutDensity,
+    settings.typographyScale,
+    systemPrefersDark,
+  ]);
 
   // Live Clock Tick
   useEffect(() => {
@@ -221,16 +351,27 @@ export default function App() {
         e.preventDefault();
         setSearchOpen(true);
       } else if (e.key === 'Escape') {
+        setMenuOpen(false);
         setSearchOpen(false);
         setConverterOpen(false);
+        setTimeTravelOpen(false);
         setEventModalState({ open: false, editing: null });
-        setSettingsOpen(false);
+        setSettingsModalState((prev) => ({ ...prev, open: false }));
         setAboutOpen(false);
+        setReadyUpdateManifest(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  const canPlaySound = useCallback(
+    (kind: 'nav' | 'add' | 'toggle' | 'notify' | 'update', bypassQuiet = false) => {
+      if (!bypassQuiet && isClockInQuietHours(new Date(), settings)) return;
+      playMinimalSound(kind, settings.soundEnabled, settings.soundVolume, settings.focusMode);
+    },
+    [settings]
+  );
 
   const pushNotification = useCallback(
     (payload: Omit<HengamNotification, 'id' | 'createdAt' | 'durationMs'> & { durationMs?: number }) => {
@@ -244,14 +385,12 @@ export default function App() {
         durationMs: payload.durationMs ?? 6500,
       };
       setNotifications((prev) => [...prev.slice(-3), item]);
-      playMinimalSound(
-        payload.kind === 'update' ? 'update' : 'notify',
-        settings.soundEnabled,
-        settings.soundVolume,
-        settings.focusMode
-      );
+      canPlaySound(payload.kind === 'update' ? 'update' : 'notify');
+      if (payload.kind !== 'update') {
+        sendPlatformNotification(payload.title, payload.message);
+      }
     },
-    [settings.focusMode, settings.soundEnabled, settings.soundVolume]
+    [canPlaySound, settings.focusMode]
   );
 
   const dismissNotification = useCallback((id: string) => {
@@ -262,16 +401,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     const loadWeather = async () => {
-      let targetCity =
-        settings.customWeatherCity ||
-        CITY_PRESETS.find((c) => c.id === settings.weatherCityId) ||
-        detectCityFromTimezone(detectedTimezone);
-
-      if (settings.weatherAutoDetect) {
-        targetCity = detectCityFromTimezone(detectedTimezone);
-      }
-
-      const data = await fetchWeatherForCity(targetCity);
+      const data = await fetchWeatherForCity(selectedWeatherCity);
       if (active && data) {
         setWeather(data);
       }
@@ -283,34 +413,19 @@ export default function App() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [
-    detectedTimezone,
-    settings.customWeatherCity,
-    settings.weatherAutoDetect,
-    settings.weatherCityId,
-  ]);
+  }, [selectedWeatherCity]);
 
-  // Silent Background GitHub Update Check
+  // Silent Background GitHub Update Check (zero intrusive error popups)
   const runUpdateCheck = useCallback(async (): Promise<UpdateCheckResult> => {
-    const res = await checkGithubUpdate(settings.githubRepo);
+    const res = await checkUpdatesForPlatform(settings.githubRepo);
     const isDesktop = Boolean(
       (window as unknown as { hengamDesktop?: { isDesktop?: boolean } }).hengamDesktop?.isDesktop
     );
     if (!isDesktop && res.status === 'update-available' && res.manifest) {
-      const notes =
-        lang === 'fa'
-          ? res.manifest.notesFa || res.manifest.notesEn
-          : res.manifest.notesEn || res.manifest.notesFa;
-      pushNotification({
-        kind: 'update',
-        title: `${t.updateCompletedTitle} (v${localizeDigits(res.manifest.version, lang)})`,
-        message: t.updateCompletedBody,
-        releaseNotes: notes,
-        durationMs: 8000,
-      });
+      setReadyUpdateManifest(res.manifest);
     }
     return res;
-  }, [lang, pushNotification, settings.githubRepo, t.updateCompletedBody, t.updateCompletedTitle]);
+  }, [settings.githubRepo]);
 
   useEffect(() => {
     if (!settings.autoCheckUpdates) return;
@@ -321,10 +436,9 @@ export default function App() {
       runUpdateCheck();
     }, 30 * 60 * 1000);
 
-    // Electron Portable IPC update completion & live download progress listeners
     const desktopBridge = (window as unknown as {
       hengamDesktop?: {
-        onUpdateReady?: (cb: (manifest: { version: string; notesFa?: string; notesEn?: string }) => void) => () => void;
+        onUpdateReady?: (cb: (manifest: UpdateManifest) => void) => () => void;
         onUpdateProgress?: (cb: (progress: UpdateProgress) => void) => () => void;
       };
     }).hengamDesktop;
@@ -347,15 +461,10 @@ export default function App() {
       }
     });
 
-    const unsub = desktopBridge?.onUpdateReady?.((manifest) => {
-      const notes = lang === 'fa' ? manifest.notesFa || manifest.notesEn : manifest.notesEn || manifest.notesFa;
-      pushNotification({
-        kind: 'update',
-        title: `${t.updateCompletedTitle} (v${localizeDigits(manifest.version, lang)})`,
-        message: t.updateCompletedBody,
-        releaseNotes: notes,
-        durationMs: 9000,
-      });
+    const unsubReady = desktopBridge?.onUpdateReady?.((manifest) => {
+      setUpdateProgress(null);
+      setReadyUpdateManifest(manifest);
+      canPlaySound('update');
     });
 
     return () => {
@@ -363,18 +472,18 @@ export default function App() {
       window.clearInterval(periodicTimer);
       if (clearProgressTimer) window.clearTimeout(clearProgressTimer);
       unsubProgress?.();
-      unsub?.();
+      unsubReady?.();
     };
-  }, [lang, pushNotification, runUpdateCheck, settings.autoCheckUpdates, t.updateCompletedBody, t.updateCompletedTitle]);
+  }, [canPlaySound, runUpdateCheck, settings.autoCheckUpdates]);
 
-  // Holiday Eve, Holiday Day, and Event Reminder Scheduler (30s interval, no 1s churn)
+  // Holiday Eve, Holiday Day, and Event Reminder Scheduler
   useEffect(() => {
     const checkSchedule = () => {
-      const current = new Date();
-      const currentHHMM = `${pad2(current.getHours())}:${pad2(current.getMinutes())}`;
-      const currentTotalMins = current.getHours() * 60 + current.getMinutes();
+      const clock = getClockPartsInTimeZone(new Date(), activeTimezone);
+      const currentHHMM = `${pad2(clock.hour)}:${pad2(clock.minute)}`;
+      const currentTotalMins = clock.hour * 60 + clock.minute;
+      const tomorrowIso = addDaysIso(todayIso, 1);
 
-      // 1. Day-of Holiday Notification
       if (settings.holidayNotifyDay && currentHHMM >= settings.holidayNotifyDayTime) {
         const key = `hol-day-${todayIso}`;
         if (!notifiedKeys[key]) {
@@ -394,9 +503,7 @@ export default function App() {
         }
       }
 
-      // 2. Night-Before (Eve) Holiday Notification
       if (settings.holidayNotifyEve && currentHHMM >= settings.holidayNotifyEveTime) {
-        const tomorrowIso = addDaysIso(todayIso, 1);
         const key = `hol-eve-${tomorrowIso}`;
         if (!notifiedKeys[key]) {
           const hols = getHolidaysForDate(tomorrowIso, settings.holidayOriginsEnabled).filter(
@@ -415,21 +522,39 @@ export default function App() {
         }
       }
 
-      // 3. Personal Event Reminders
       for (const ev of events) {
-        if (ev.dateIso !== todayIso || ev.reminderMinutes < 0) continue;
+        if (ev.reminderMinutes < 0) continue;
         const [eh, em] = ev.startTime.split(':').map(Number);
-        const targetMins = eh * 60 + em - ev.reminderMinutes;
-        if (Math.abs(currentTotalMins - targetMins) <= 1) {
-          const key = `ev-${ev.id}-${todayIso}`;
-          if (!notifiedKeys[key]) {
-            pushNotification({
-              kind: 'event',
-              title: ev.title,
-              message: `${localizeDigits(ev.startTime, lang)} · ${t.categories[ev.category]}`,
-              durationMs: 7000,
-            });
-            setNotifiedKeys((prev) => ({ ...prev, [key]: todayIso }));
+        if (!Number.isFinite(eh) || !Number.isFinite(em)) continue;
+        const rawTargetMins = eh * 60 + em - ev.reminderMinutes;
+
+        if (ev.dateIso === todayIso && rawTargetMins >= 0) {
+          if (Math.abs(currentTotalMins - rawTargetMins) <= 1) {
+            const key = `ev-${ev.id}-${todayIso}`;
+            if (!notifiedKeys[key]) {
+              pushNotification({
+                kind: 'event',
+                title: ev.title,
+                message: `${localizeDigits(ev.startTime, lang)} · ${t.categories[ev.category]}`,
+                durationMs: 7000,
+              });
+              setNotifiedKeys((prev) => ({ ...prev, [key]: todayIso }));
+            }
+          }
+        } else if (ev.dateIso === tomorrowIso && rawTargetMins < 0) {
+          // Midnight-wrapping reminder (e.g., 00:15 event with 30m reminder fires at 23:45)
+          const wrappedTargetMins = 1440 + rawTargetMins;
+          if (Math.abs(currentTotalMins - wrappedTargetMins) <= 1) {
+            const key = `ev-${ev.id}-${tomorrowIso}`;
+            if (!notifiedKeys[key]) {
+              pushNotification({
+                kind: 'event',
+                title: ev.title,
+                message: `${formatJalaliShort(tomorrowIso, lang)} · ${localizeDigits(ev.startTime, lang)} · ${t.categories[ev.category]}`,
+                durationMs: 7000,
+              });
+              setNotifiedKeys((prev) => ({ ...prev, [key]: todayIso }));
+            }
           }
         }
       }
@@ -439,6 +564,7 @@ export default function App() {
     const timer = window.setInterval(checkSchedule, 30000);
     return () => window.clearInterval(timer);
   }, [
+    activeTimezone,
     events,
     lang,
     notifiedKeys,
@@ -477,14 +603,15 @@ export default function App() {
         dynamicThemeOverrideDate: detectedDynamic ? todayIso : null,
       });
     }
-    playMinimalSound('toggle', settings.soundEnabled, settings.soundVolume, settings.focusMode);
+    canPlaySound('toggle');
   };
 
-  // Clock Formatting
+  // Clock Formatting (honors active location city timezone)
   const formattedClock = useMemo(() => {
-    let h = now.getHours();
-    const m = pad2(now.getMinutes());
-    const s = pad2(now.getSeconds());
+    const parts = getClockPartsInTimeZone(now, activeTimezone);
+    let h = parts.hour;
+    const m = pad2(parts.minute);
+    const s = pad2(parts.second);
     let suffix = '';
     if (settings.hourFormat === '12') {
       suffix = h >= 12 ? (lang === 'fa' ? ' ب.ظ' : ' PM') : lang === 'fa' ? ' ق.ظ' : ' AM';
@@ -492,11 +619,11 @@ export default function App() {
     }
     const base = settings.showSeconds ? `${pad2(h)}:${m}:${s}` : `${pad2(h)}:${m}`;
     return `${localizeDigits(base, lang)}${suffix}`;
-  }, [lang, now, settings.hourFormat, settings.showSeconds]);
+  }, [activeTimezone, lang, now, settings.hourFormat, settings.showSeconds]);
 
-  // Month Navigation
+  // Period Navigation
   const navigatePeriod = (delta: number) => {
-    playMinimalSound('nav', settings.soundEnabled, settings.soundVolume, settings.focusMode);
+    canPlaySound('nav');
     if (viewMode === 'month') {
       let nextM = viewMonth + delta;
       let nextY = viewYear;
@@ -525,16 +652,33 @@ export default function App() {
   };
 
   const jumpToDate = (iso: string) => {
-    playMinimalSound('nav', settings.soundEnabled, settings.soundVolume, settings.focusMode);
+    canPlaySound('nav');
     setSelectedIso(iso);
     const j = isoToJalali(iso);
     setViewYear(j.jy);
     setViewMonth(j.jm);
   };
 
-  // Smart Quick-Add Live Parse Preview
+  // Smart Quick-Add Live Parse Preview (honors settings.smartQuickAddEnabled)
   const parsedQuickAdd = useMemo(() => {
     if (!quickAddText.trim()) return null;
+    if (!settings.smartQuickAddEnabled) {
+      const conflict = analyzeSchedulingConflicts(
+        { dateIso: selectedIso, startTime: '10:00', endTime: '11:00' },
+        events,
+        settings
+      );
+      return {
+        parsed: {
+          title: quickAddText.trim(),
+          dateIso: selectedIso,
+          startTime: '10:00',
+          endTime: '11:00',
+          category: 'personal' as const,
+        },
+        conflict,
+      };
+    }
     const parsed = parseQuickAddText(quickAddText, todayIso);
     const conflict = analyzeSchedulingConflicts(
       { dateIso: parsed.dateIso, startTime: parsed.startTime, endTime: parsed.endTime },
@@ -542,7 +686,7 @@ export default function App() {
       settings
     );
     return { parsed, conflict };
-  }, [events, quickAddText, settings, todayIso]);
+  }, [events, quickAddText, selectedIso, settings, todayIso]);
 
   const handleQuickAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -558,10 +702,16 @@ export default function App() {
       reminderMinutes: 15,
       createdAt: new Date().toISOString(),
     };
-    setEvents((prev) => [...prev, newEvent]);
+    const nextEvents = [...events, newEvent];
+    setEvents(nextEvents);
     setQuickAddText('');
     jumpToDate(parsed.dateIso);
-    playMinimalSound('add', settings.soundEnabled, settings.soundVolume, settings.focusMode);
+    canPlaySound('add');
+
+    const suggestions = suggestRescheduleAlternatives(newEvent, nextEvents, settings);
+    if (suggestions.length > 0) {
+      setRescheduleSuggestions(suggestions);
+    }
 
     if (conflict.overlappingEvents.length > 0) {
       pushNotification({
@@ -574,26 +724,56 @@ export default function App() {
   };
 
   const handleSaveEvent = (data: Omit<CalendarEvent, 'id' | 'createdAt'>, existingId?: string) => {
+    let savedEvent: CalendarEvent;
+    let nextEvents: CalendarEvent[];
+
     if (existingId) {
-      setEvents((prev) =>
-        prev.map((ev) => (ev.id === existingId ? { ...ev, ...data } : ev))
-      );
+      const existing = events.find((e) => e.id === existingId);
+      savedEvent = {
+        ...(existing || { id: existingId, createdAt: new Date().toISOString() }),
+        ...data,
+      };
+      nextEvents = events.map((ev) => (ev.id === existingId ? savedEvent : ev));
     } else {
-      const created: CalendarEvent = {
+      savedEvent = {
         ...data,
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         createdAt: new Date().toISOString(),
       };
-      setEvents((prev) => [...prev, created]);
+      nextEvents = [...events, savedEvent];
     }
+
+    setEvents(nextEvents);
     jumpToDate(data.dateIso);
     setEventModalState({ open: false, editing: null });
-    playMinimalSound('add', settings.soundEnabled, settings.soundVolume, settings.focusMode);
+    canPlaySound('add');
+
+    const suggestions = suggestRescheduleAlternatives(savedEvent, nextEvents, settings);
+    if (suggestions.length > 0) {
+      setRescheduleSuggestions(suggestions);
+    }
   };
 
   const handleDeleteEvent = (id: string) => {
     setEvents((prev) => prev.filter((e) => e.id !== id));
-    playMinimalSound('toggle', settings.soundEnabled, settings.soundVolume, settings.focusMode);
+    setRescheduleSuggestions((prev) => prev.filter((s) => s.eventId !== id));
+    canPlaySound('toggle');
+  };
+
+  const handleApplyReschedule = (suggestion: RescheduleSuggestion) => {
+    setEvents((prev) =>
+      prev.map((ev) =>
+        ev.id === suggestion.eventId
+          ? {
+              ...ev,
+              startTime: suggestion.suggestedStartTime,
+              endTime: suggestion.suggestedEndTime,
+            }
+          : ev
+      )
+    );
+    setRescheduleSuggestions((prev) => prev.filter((s) => s.eventId !== suggestion.eventId));
+    canPlaySound('add');
   };
 
   const handleUpdateDayRecord = (dateIso: string, patch: Partial<DayRecord>) => {
@@ -611,7 +791,7 @@ export default function App() {
       ...prev,
       { ...occ, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` },
     ]);
-    playMinimalSound('add', settings.soundEnabled, settings.soundVolume, settings.focusMode);
+    canPlaySound('add');
   };
 
   const handleDeleteCustomOccasion = (id: string) => {
@@ -622,6 +802,33 @@ export default function App() {
     dateIso: selectedIso,
     note: '',
     checklist: [],
+  };
+
+  const handleRestoreFromBackup = (snapshot: LocalBackupSnapshot) => {
+    const safetySnap = createBackupSnapshot(
+      currentPersistedState,
+      'pre-restore',
+      getEffectiveAppVersion()
+    );
+    saveBackupSnapshot(safetySnap);
+
+    const restored = normalizePersistedState(snapshot.state);
+    setSettings({
+      ...restored.settings,
+      v2DefaultsApplied: true,
+    });
+    setEvents(restored.events);
+    setDayRecords(restored.dayRecords);
+    setCustomOccasions(restored.customOccasions);
+    setNotifiedKeys(restored.notifiedKeys);
+    setRescheduleSuggestions([]);
+    canPlaySound('add');
+    pushNotification({
+      kind: 'event',
+      title: t.backupTitle,
+      message: t.restoreSuccessMsg,
+      durationMs: 5000,
+    });
   };
 
   const triggerPreviewHolidayNotification = () => {
@@ -649,403 +856,86 @@ export default function App() {
     });
   };
 
-  const monthHeading = `${
-    lang === 'fa' ? JALALI_MONTHS_FA[viewMonth - 1] : JALALI_MONTHS_EN[viewMonth - 1]
-  } ${localizeDigits(viewYear, lang)}`;
-
   return (
-    <div className="relative flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Dynamic Seasonal & Occasion Visual Atmosphere */}
+    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Dynamic Live Seasonal & Occasion Atmosphere */}
       <FestiveAtmosphere
         activeTheme={activeTheme}
         todayIso={todayIso}
         focusMode={settings.focusMode}
         isDark={isDarkResolved}
         language={lang}
+        animationIntensity={settings.animationIntensity}
       />
 
-      {/* Clean 3-Zone Top Navigation Bar */}
-      <header className="hengam-themed-header sticky top-0 z-30 border-b border-[var(--border-hairline)]">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 lg:gap-8 px-4 sm:px-6 py-3">
-          {/* Zone 1: Brand Wordmark + Seasonal Emblem */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <HengamLogoMark className="w-7 h-7 text-[var(--text-primary)]" />
-            <span className="text-lg font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0">
-              {t.appName}
-            </span>
-            {activeTheme in DYNAMIC_THEME_CATALOG && (
-              <span
-                title={
-                  lang === 'fa'
-                    ? DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleFa
-                    : DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleEn
-                }
-                className="hidden sm:inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-primary)]"
-              >
-                <ThemeEmblemIcon theme={activeTheme} className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden xl:inline whitespace-nowrap">
-                  {t.dynamicThemeNames[activeTheme as DynamicThemeId]}
-                </span>
-              </span>
-            )}
-          </div>
+      {/* Clean Responsive Top Bar (Zero Horizontal Overflow) */}
+      <TopBar
+        viewMode={viewMode}
+        viewYear={viewYear}
+        viewMonth={viewMonth}
+        todayIso={todayIso}
+        selectedIso={selectedIso}
+        isDark={isDarkThemeActive}
+        settings={settings}
+        activeTheme={activeTheme}
+        weather={weather}
+        formattedClock={formattedClock}
+        menuOpen={menuOpen}
+        updateProgress={updateProgress}
+        onToggleMenu={() => setMenuOpen((v) => !v)}
+        onNavigatePeriod={navigatePeriod}
+        onJumpToday={() => {
+          setTimeTravelActiveIso(null);
+          jumpToDate(todayIso);
+        }}
+        onOpenTimeTravel={() => setTimeTravelOpen(true)}
+        onToggleDarkLight={handleToggleLightDark}
+        onToggleLanguage={() => {
+          updateSettings({ language: lang === 'fa' ? 'en' : 'fa' });
+          canPlaySound('toggle');
+        }}
+        onOpenAddEvent={() => setEventModalState({ open: true, editing: null })}
+      />
 
-          {/* Zone 2: Clean Single-Line Navigation & View Links */}
-          <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[var(--text-secondary)]">
-            <button
-              type="button"
-              onClick={() => setViewMode('month')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
-                viewMode === 'month'
-                  ? 'border-[var(--accent-primary)] text-[var(--text-primary)]'
-                  : 'border-transparent hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <CalendarMonthIcon className="w-3.5 h-3.5" />
-              <span>{t.monthView}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('week')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
-                viewMode === 'week'
-                  ? 'border-[var(--accent-primary)] text-[var(--text-primary)]'
-                  : 'border-transparent hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <CalendarWeekIcon className="w-3.5 h-3.5" />
-              <span>{t.weekView}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('day')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
-                viewMode === 'day'
-                  ? 'border-[var(--accent-primary)] text-[var(--text-primary)]'
-                  : 'border-transparent hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <CalendarDayIcon className="w-3.5 h-3.5" />
-              <span>{t.dayView}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <SearchIcon className="w-3.5 h-3.5" />
-              <span>{lang === 'fa' ? 'جستجو' : 'Search'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setConverterOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <ConverterArrowsIcon className="w-3.5 h-3.5" />
-              <span>{t.dateConverter}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAboutOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <InfoIcon className="w-3.5 h-3.5" />
-              <span>{t.about}</span>
-            </button>
-          </nav>
+      {/* Slide-over Hamburger Menu with Strictly Anchored Footer */}
+      <HamburgerMenu
+        open={menuOpen}
+        viewMode={viewMode}
+        settings={settings}
+        activeTheme={activeTheme}
+        detectedDynamic={detectedDynamic}
+        onClose={() => setMenuOpen(false)}
+        onSelectViewMode={(mode) => setViewMode(mode)}
+        onOpenConverter={() => setConverterOpen(true)}
+        onOpenTimeTravel={() => setTimeTravelOpen(true)}
+        onOpenSearch={() => setSearchOpen(true)}
+        onOpenSettings={(initialTab) =>
+          setSettingsModalState({
+            open: true,
+            tab: (initialTab as SettingsTab) || 'general',
+          })
+        }
+        onOpenAbout={() => setAboutOpen(true)}
+        onUpdateSettings={updateSettings}
+        onTestHolidayNotification={triggerPreviewHolidayNotification}
+        onCheckUpdates={runUpdateCheck}
+        onUpdateReadyToRestart={(manifest) => setReadyUpdateManifest(manifest)}
+      />
 
-          {/* Zone 3: Live Clock + Minimal Weather + Theme Toggle + Primary Action */}
-          <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-            <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)] whitespace-nowrap">
-              <span className="font-mono-tabular font-semibold text-[var(--text-primary)]">
-                {formattedClock}
-              </span>
-              {weather && (
-                <>
-                  <span className="hidden sm:inline text-[var(--border-strong)]" aria-hidden="true">
-                    ·
-                  </span>
-                  <span
-                    className="hidden sm:inline-flex items-center gap-1.5 tabular-nums"
-                    title={lang === 'fa' ? weather.cityFa : weather.cityEn}
-                  >
-                    <WeatherIcon condition={weather.condition} className="w-4 h-4 text-[var(--accent-primary)]" />
-                    <span className="font-medium text-[var(--text-primary)]">
-                      {localizeDigits(formatTemperature(weather.tempC, settings.tempUnit), lang)}°
-                      {settings.tempUnit}
-                    </span>
-                    <span className="hidden xl:inline text-[var(--text-muted)]">
-                      {t.weatherConditions[weather.condition]}
-                    </span>
-                  </span>
-                </>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleToggleLightDark}
-              aria-label={isDarkThemeActive ? t.switchToLight : t.switchToDark}
-              title={isDarkThemeActive ? t.switchToLight : t.switchToDark}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0"
-            >
-              {isDarkThemeActive ? (
-                <SunIcon className="w-4 h-4 text-amber-400" />
-              ) : (
-                <MoonIcon className="w-4 h-4 text-[var(--text-primary)]" />
-              )}
-              <span className="hidden lg:inline">
-                {isDarkThemeActive ? t.lightModeLabel : t.darkModeLabel}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label={t.settings}
-              className="rounded-lg p-2 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-            >
-              <SettingsGearIcon className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setEventModalState({ open: true, editing: null })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 sm:px-4 py-2 text-xs font-medium text-[var(--accent-contrast)] whitespace-nowrap shrink-0 transition-opacity hover:opacity-90"
-            >
-              <PlusIcon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t.addEvent}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content Container */}
-      <main className="relative z-20 mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 sm:px-6 py-4">
-        {/* Workspace Toolbar: Period Navigation, Dynamic Theme Control, Quick Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hengam-themed-panel flex items-center rounded-lg border border-[var(--border-hairline)] p-0.5">
-              <button
-                type="button"
-                onClick={() => navigatePeriod(-1)}
-                aria-label="Previous"
-                className="rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-              >
-                <ChevronIcon direction={lang === 'fa' ? 'right' : 'left'} className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => jumpToDate(todayIso)}
-                className="px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] rounded-md whitespace-nowrap"
-              >
-                {t.today}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigatePeriod(1)}
-                aria-label="Next"
-                className="rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-              >
-                <ChevronIcon direction={lang === 'fa' ? 'left' : 'right'} className="w-4 h-4" />
-              </button>
-            </div>
-
-            <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-              {monthHeading}
-            </h1>
-          </div>
-
-          {/* Mobile View Switcher + Quick Workspace Controls */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Compact Mobile View Tabs */}
-            <div className="flex md:hidden items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
-              {(['month', 'week', 'day'] as CalendarViewMode[]).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setViewMode(mode)}
-                  className={`rounded-md px-2.5 py-1 font-medium ${
-                    viewMode === mode
-                      ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
-                      : 'text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {mode === 'month' ? t.monthView : mode === 'week' ? t.weekView : t.dayView}
-                </button>
-              ))}
-            </div>
-
-            {/* Dynamic Holiday Theme Status & Quick Revert/Lock */}
-            {detectedDynamic && (
-              <div className="hengam-themed-panel flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs">
-                <ThemeEmblemIcon theme={detectedDynamic} className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline text-[var(--text-secondary)] whitespace-nowrap">
-                  {isUsingDynamic
-                    ? lang === 'fa'
-                      ? DYNAMIC_THEME_CATALOG[detectedDynamic].titleFa
-                      : DYNAMIC_THEME_CATALOG[detectedDynamic].titleEn
-                    : t.baseThemes[settings.baseTheme]}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateSettings({
-                      dynamicThemeOverride:
-                        activeTheme === detectedDynamic ? settings.baseTheme : null,
-                      dynamicThemeOverrideDate:
-                        activeTheme === detectedDynamic ? todayIso : null,
-                    })
-                  }
-                  className="text-[11px] font-medium text-[var(--accent-primary)] hover:underline whitespace-nowrap"
-                >
-                  {activeTheme === detectedDynamic
-                    ? lang === 'fa'
-                      ? 'عادی'
-                      : 'Normal'
-                    : lang === 'fa'
-                    ? 'تم مناسبت'
-                    : 'Seasonal'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateSettings({ lockDynamicTheme: !settings.lockDynamicTheme })}
-                  title={t.lockDynamicThemeLabel}
-                  className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                >
-                  <LockIcon locked={settings.lockDynamicTheme} className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-
-            {/* Focus Mode Toggle */}
-            <button
-              type="button"
-              onClick={() => {
-                updateSettings({ focusMode: !settings.focusMode });
-                playMinimalSound('toggle', settings.soundEnabled, settings.soundVolume, false);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                settings.focusMode
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                  : 'hengam-themed-panel border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <MoonFocusIcon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">
-                {settings.focusMode ? t.focusModeActive : t.focusMode}
-              </span>
-            </button>
-
-            {/* Mute Toggle */}
-            <button
-              type="button"
-              onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
-              aria-label={t.soundEnabledLabel}
-              className="hengam-themed-panel rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <VolumeIcon muted={!settings.soundEnabled} className="w-4 h-4" />
-            </button>
-
-            {/* Quick Language Switch */}
-            <button
-              type="button"
-              onClick={() => {
-                updateSettings({ language: lang === 'fa' ? 'en' : 'fa' });
-                playMinimalSound('toggle', settings.soundEnabled, settings.soundVolume, settings.focusMode);
-              }}
-              className="hengam-themed-panel rounded-lg border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              {lang === 'fa' ? 'EN' : 'فا'}
-            </button>
-
-            {/* Mobile Search, Converter & About shortcuts */}
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label={t.searchPlaceholder}
-              className="md:hidden hengam-themed-panel rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]"
-            >
-              <SearchIcon className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setConverterOpen(true)}
-              aria-label={t.dateConverter}
-              className="md:hidden hengam-themed-panel rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]"
-            >
-              <ConverterArrowsIcon className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setAboutOpen(true)}
-              aria-label={t.about}
-              className="md:hidden hengam-themed-panel rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]"
-            >
-              <InfoIcon className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Smart Natural-Language Quick-Add Bar */}
-        <div className="hengam-themed-panel rounded-xl border border-[var(--border-hairline)] px-3.5 py-2.5">
-          <form onSubmit={handleQuickAddSubmit} className="flex items-center gap-2.5">
-            <PlusIcon className="w-4 h-4 shrink-0 text-[var(--accent-primary)]" />
-            <input
-              type="text"
-              dir="auto"
-              value={quickAddText}
-              onChange={(e) => setQuickAddText(e.target.value)}
-              placeholder={t.quickAddPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-            />
-            {quickAddText.trim() && (
-              <button
-                type="submit"
-                className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-[var(--accent-contrast)] whitespace-nowrap shrink-0"
-              >
-                {t.save}
-              </button>
-            )}
-          </form>
-
-          {parsedQuickAdd && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-hairline)] pt-2 text-[11px] text-[var(--text-secondary)]">
-              <span className="text-[var(--text-muted)]">{t.detectedPreview}</span>
-              <span className="font-semibold text-[var(--text-primary)]" dir="auto">
-                {parsedQuickAdd.parsed.title}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                {formatJalaliShort(parsedQuickAdd.parsed.dateIso, lang)}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                {localizeDigits(parsedQuickAdd.parsed.startTime, lang)}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1">
-                <CategoryIcon category={parsedQuickAdd.parsed.category} className="w-3 h-3" />
-                {t.categories[parsedQuickAdd.parsed.category]}
-              </span>
-              {parsedQuickAdd.conflict.overlappingEvents.length > 0 && (
-                <span className="text-[var(--observance-text)] font-medium">
-                  · {t.conflictWarning}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Main Responsive Workspace Split: Hero Square + Calendar Grid + Day Detail Rail */}
+      {/* Main Content Workspace */}
+      <main className="relative z-20 mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-3 sm:px-6 py-4">
+        {/* Main Responsive Split: Left/Center Calendar Column + Right Day Detail Rail */}
         <div className="flex flex-1 flex-col lg:flex-row items-stretch gap-4">
           <div className="flex min-w-0 flex-1 flex-col gap-4">
+            {/* Prominent Square Tear-Off Physical Paper Leaf "Today" Card at the Top */}
             <TodayHeroCard
               todayIso={todayIso}
               selectedIso={selectedIso}
               events={events}
+              customOccasions={customOccasions}
               dayRecord={dayRecords[todayIso]}
               weather={weather}
+              formattedClock={formattedClock}
               settings={settings}
               activeTheme={activeTheme}
               onSelectToday={() => jumpToDate(todayIso)}
@@ -1055,6 +945,165 @@ export default function App() {
               }}
             />
 
+            {/* Compact View Switch + Live Theme Status Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="hengam-themed-panel flex items-center rounded-xl border border-[var(--border-hairline)] p-0.5 text-xs">
+                {(
+                  [
+                    { mode: 'month', label: t.monthView, icon: CalendarMonthIcon },
+                    { mode: 'week', label: t.weekView, icon: CalendarWeekIcon },
+                    { mode: 'day', label: t.dayView, icon: CalendarDayIcon },
+                  ] as const
+                ).map(({ mode, label, icon: Icon }) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setViewMode(mode)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors ${
+                      viewMode === mode
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-sm'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+
+              {detectedDynamic && (
+                <div className="hengam-themed-panel flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs">
+                  <ThemeEmblemIcon theme={detectedDynamic} className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline text-[var(--text-secondary)] whitespace-nowrap">
+                    {isUsingDynamic
+                      ? lang === 'fa'
+                        ? DYNAMIC_THEME_CATALOG[detectedDynamic].titleFa
+                        : DYNAMIC_THEME_CATALOG[detectedDynamic].titleEn
+                      : t.baseThemes[settings.baseTheme]}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const baseTarget = resolvePreferredBaseDark(settings.baseTheme)
+                        ? 'dark'
+                        : 'light';
+                      updateSettings({
+                        dynamicThemeOverride:
+                          activeTheme === detectedDynamic ? baseTarget : null,
+                        dynamicThemeOverrideDate:
+                          activeTheme === detectedDynamic ? todayIso : null,
+                      });
+                    }}
+                    className="text-[11px] font-semibold text-[var(--accent-primary)] hover:underline whitespace-nowrap"
+                  >
+                    {activeTheme === detectedDynamic
+                      ? t.returnToAutoTheme
+                      : lang === 'fa'
+                      ? 'تم مناسبت'
+                      : 'Seasonal'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateSettings({ lockDynamicTheme: !settings.lockDynamicTheme })}
+                    title={t.lockDynamicThemeLabel}
+                    className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    <LockIcon locked={settings.lockDynamicTheme} className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Smart Natural-Language Quick-Add Bar */}
+            <div className="hengam-themed-panel rounded-xl border border-[var(--border-hairline)] px-3.5 py-2.5">
+              <form onSubmit={handleQuickAddSubmit} className="flex items-center gap-2.5">
+                <PlusIcon className="w-4 h-4 shrink-0 text-[var(--accent-primary)]" />
+                <input
+                  type="text"
+                  dir="auto"
+                  value={quickAddText}
+                  onChange={(e) => setQuickAddText(e.target.value)}
+                  placeholder={t.quickAddPlaceholder}
+                  className="min-w-0 flex-1 bg-transparent text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                />
+                {quickAddText.trim() && (
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-[var(--accent-contrast)] whitespace-nowrap shrink-0"
+                  >
+                    {t.save}
+                  </button>
+                )}
+              </form>
+
+              {parsedQuickAdd && (
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-hairline)] pt-2 text-[11px] text-[var(--text-secondary)]">
+                  <span className="text-[var(--text-muted)]">{t.detectedPreview}</span>
+                  <span className="font-semibold text-[var(--text-primary)]" dir="auto">
+                    {parsedQuickAdd.parsed.title}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">
+                    {formatJalaliShort(parsedQuickAdd.parsed.dateIso, lang)}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">
+                    {localizeDigits(parsedQuickAdd.parsed.startTime, lang)}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <CategoryIcon category={parsedQuickAdd.parsed.category} className="w-3 h-3" />
+                    {t.categories[parsedQuickAdd.parsed.category]}
+                  </span>
+                  {parsedQuickAdd.conflict.overlappingEvents.length > 0 && (
+                    <span className="text-[var(--observance-text)] font-medium">
+                      · {t.conflictWarning}
+                    </span>
+                  )}
+                  {parsedQuickAdd.conflict.restOverlap && (
+                    <span className="text-[var(--observance-text)] font-medium">
+                      · {t.restWarning}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Time Travel Active Snapshot Banner */}
+            {timeTravelActiveIso && timeTravelActiveIso !== todayIso && (
+              <div className="hengam-themed-panel flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent-primary)]/45 bg-[var(--accent-soft)]/50 px-3.5 py-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <TimeTravelIcon className="w-4 h-4 text-[var(--accent-primary)]" />
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {t.timeTravelBannerLabel}:
+                  </span>
+                  <span className="font-medium text-[var(--text-secondary)]">
+                    {formatJalaliFull(timeTravelActiveIso, lang)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTimeTravelOpen(true)}
+                    className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                  >
+                    {t.timeTravelTitle}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTimeTravelActiveIso(null);
+                      jumpToDate(todayIso);
+                    }}
+                    className="rounded-lg bg-[var(--accent-primary)] px-3 py-1 font-semibold text-[var(--accent-contrast)] hover:opacity-90"
+                  >
+                    {t.timeTravelReturnToday}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Interactive Calendar Grid with Red Holidays & Cell Event Symbol Icons */}
             <CalendarGrid
               viewMode={viewMode}
               viewYear={viewYear}
@@ -1084,6 +1133,7 @@ export default function App() {
             events={events}
             dayRecord={currentDayRecord}
             customOccasions={customOccasions}
+            rescheduleSuggestions={rescheduleSuggestions}
             settings={settings}
             activeTheme={activeTheme}
             onAddEventClick={() => setEventModalState({ open: true, editing: null })}
@@ -1092,6 +1142,10 @@ export default function App() {
             onUpdateDayRecord={handleUpdateDayRecord}
             onAddCustomOccasion={handleAddCustomOccasion}
             onDeleteCustomOccasion={handleDeleteCustomOccasion}
+            onApplyReschedule={handleApplyReschedule}
+            onDismissReschedule={(id) =>
+              setRescheduleSuggestions((prev) => prev.filter((s) => s.eventId !== id))
+            }
             onSelectDate={jumpToDate}
             onOpenConverter={() => setConverterOpen(true)}
           />
@@ -1132,19 +1186,42 @@ export default function App() {
         />
       )}
 
-      {settingsOpen && (
+      {timeTravelOpen && (
+        <TimeTravelModal
+          initialIso={selectedIso}
+          todayIso={todayIso}
+          events={events}
+          customOccasions={customOccasions}
+          settings={settings}
+          onActivateSnapshotInCalendar={(targetIso) => {
+            setTimeTravelActiveIso(targetIso === todayIso ? null : targetIso);
+            jumpToDate(targetIso);
+          }}
+          onReturnToToday={() => {
+            setTimeTravelActiveIso(null);
+            jumpToDate(todayIso);
+          }}
+          onClose={() => setTimeTravelOpen(false)}
+        />
+      )}
+
+      {settingsModalState.open && (
         <SettingsModal
           settings={settings}
+          currentState={currentPersistedState}
           detectedDynamic={detectedDynamic}
           activeTheme={activeTheme}
           todayIso={todayIso}
-          detectedTimezone={detectedTimezone}
+          detectedTimezone={activeTimezone}
+          initialTab={settingsModalState.tab}
           onUpdateSettings={updateSettings}
+          onRestoreState={handleRestoreFromBackup}
+          onOpenConverter={() => setConverterOpen(true)}
           onTestHolidayNotification={triggerPreviewHolidayNotification}
-          onPlaySampleSound={() =>
-            playMinimalSound('add', settings.soundEnabled, settings.soundVolume, false)
-          }
-          onClose={() => setSettingsOpen(false)}
+          onPlaySampleSound={() => canPlaySound('add', true)}
+          onCheckUpdates={runUpdateCheck}
+          onUpdateReadyToRestart={(manifest) => setReadyUpdateManifest(manifest)}
+          onClose={() => setSettingsModalState((prev) => ({ ...prev, open: false }))}
         />
       )}
 
@@ -1159,10 +1236,19 @@ export default function App() {
         />
       )}
 
-      {/* Subtle Unobtrusive Update Download Progress Bar */}
-      <UpdateProgressBar progress={updateProgress} language={lang} />
+      {/* Clean Restart App Prompt when a Silent Update is Ready */}
+      {readyUpdateManifest && (
+        <RestartUpdateModal
+          manifest={readyUpdateManifest}
+          language={lang}
+          onRestartNow={() => {
+            restartApplication().catch(() => {});
+          }}
+          onLater={() => setReadyUpdateManifest(null)}
+        />
+      )}
 
-      {/* Smooth Hover-to-Pause Fade-out Notifications */}
+      {/* Smooth Hover-to-Pause Notifications */}
       <NotificationCenter
         notifications={notifications}
         language={lang}

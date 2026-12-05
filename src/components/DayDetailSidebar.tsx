@@ -5,19 +5,24 @@ import {
   CalendarEvent,
   CustomOccasion,
   DayRecord,
+  RescheduleSuggestion,
   SportKind,
 } from '../types/calendar';
 import {
   addDaysIso,
   formatGregorianFull,
   formatHijriFull,
+  formatImperialFull,
   formatJalaliFull,
   getDaysDifference,
+  gregorianMonthLength,
   isoToJalali,
+  jalaaliMonthLength,
   jalaliToIso,
   toIsoDate,
 } from '../utils/calendars';
-import { getHolidaysForDate } from '../data/holidays';
+import { getEventSymbolForHoliday, getHolidaysForDate, isIranFridayHoliday } from '../data/holidays';
+import { getGreatFiguresForDate } from '../data/greatFigures';
 import { getUpcomingSportsCountdowns } from '../data/sports';
 import { getDailyQuote } from '../data/quotes';
 import { JALALI_MONTHS_EN, JALALI_MONTHS_FA, localizeDigits, TRANSLATIONS } from '../i18n/translations';
@@ -27,7 +32,9 @@ import {
   CheckIcon,
   CloseIcon,
   ConverterArrowsIcon,
+  DayEventSymbolIcon,
   EditIcon,
+  ImperialCrownIcon,
   PlusIcon,
   QuoteMarkIcon,
   SportBadgeIcon,
@@ -41,6 +48,7 @@ interface DayDetailSidebarProps {
   events: CalendarEvent[];
   dayRecord: DayRecord;
   customOccasions: CustomOccasion[];
+  rescheduleSuggestions: RescheduleSuggestion[];
   settings: AppSettings;
   activeTheme?: ActiveThemeId;
   onAddEventClick: () => void;
@@ -49,6 +57,8 @@ interface DayDetailSidebarProps {
   onUpdateDayRecord: (dateIso: string, patch: Partial<DayRecord>) => void;
   onAddCustomOccasion: (occ: Omit<CustomOccasion, 'id'>) => void;
   onDeleteCustomOccasion: (id: string) => void;
+  onApplyReschedule: (suggestion: RescheduleSuggestion) => void;
+  onDismissReschedule: (eventId: string) => void;
   onSelectDate: (iso: string) => void;
   onOpenConverter: () => void;
 }
@@ -59,6 +69,7 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
   events,
   dayRecord,
   customOccasions,
+  rescheduleSuggestions,
   settings,
   activeTheme,
   onAddEventClick,
@@ -67,6 +78,8 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
   onUpdateDayRecord,
   onAddCustomOccasion,
   onDeleteCustomOccasion,
+  onApplyReschedule,
+  onDismissReschedule,
   onSelectDate,
   onOpenConverter,
 }) => {
@@ -82,17 +95,24 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
 
   const selectedJalali = isoToJalali(selectedIso);
   const holidays = getHolidaysForDate(selectedIso, settings.holidayOriginsEnabled);
+  const selectedIsHoliday =
+    holidays.some((h) => h.isOfficialHoliday) || isIranFridayHoliday(selectedIso);
+  const greatFigures = useMemo(
+    () =>
+      settings.holidayOriginsEnabled.greatFigures === false
+        ? []
+        : getGreatFiguresForDate(selectedIso),
+    [selectedIso, settings.holidayOriginsEnabled.greatFigures]
+  );
   const dailyQuote = useMemo(() => getDailyQuote(todayIso), [todayIso]);
 
-  const dayEvents = useMemo(
-    () =>
-      events
-        .filter((e) => e.dateIso === selectedIso)
-        .sort((a, b) => a.startTime.localeCompare(b.startTime)),
-    [events, selectedIso]
-  );
+  const dayEvents = useMemo(() => {
+    if (settings.holidayOriginsEnabled.personalEvents === false) return [];
+    return events
+      .filter((e) => e.dateIso === selectedIso)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }, [events, selectedIso, settings.holidayOriginsEnabled.personalEvents]);
 
-  // Upcoming countdowns: combine custom occasions + next major holidays + upcoming global sports events
   const countdowns = useMemo(() => {
     const list: {
       id: string;
@@ -105,31 +125,36 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
 
     const todayJ = isoToJalali(todayIso);
 
-    for (const occ of customOccasions) {
-      let targetIso: string;
-      if (occ.calendarType === 'jalali') {
-        targetIso = jalaliToIso(todayJ.jy, occ.month, occ.day);
-        if (getDaysDifference(todayIso, targetIso) < 0) {
-          targetIso = jalaliToIso(todayJ.jy + 1, occ.month, occ.day);
+    if (settings.holidayOriginsEnabled.personalEvents !== false) {
+      for (const occ of customOccasions) {
+        let targetIso: string;
+        if (occ.calendarType === 'jalali') {
+          const dayThisYear = Math.min(jalaaliMonthLength(todayJ.jy, occ.month), occ.day);
+          targetIso = jalaliToIso(todayJ.jy, occ.month, dayThisYear);
+          if (getDaysDifference(todayIso, targetIso) < 0) {
+            const dayNextYear = Math.min(jalaaliMonthLength(todayJ.jy + 1, occ.month), occ.day);
+            targetIso = jalaliToIso(todayJ.jy + 1, occ.month, dayNextYear);
+          }
+        } else {
+          const gy = Number(todayIso.slice(0, 4));
+          const dayThisYear = Math.min(gregorianMonthLength(gy, occ.month), occ.day);
+          targetIso = toIsoDate(gy, occ.month, dayThisYear);
+          if (getDaysDifference(todayIso, targetIso) < 0) {
+            const dayNextYear = Math.min(gregorianMonthLength(gy + 1, occ.month), occ.day);
+            targetIso = toIsoDate(gy + 1, occ.month, dayNextYear);
+          }
         }
-      } else {
-        const gy = Number(todayIso.slice(0, 4));
-        targetIso = toIsoDate(gy, occ.month, occ.day);
-        if (getDaysDifference(todayIso, targetIso) < 0) {
-          targetIso = toIsoDate(gy + 1, occ.month, occ.day);
-        }
+        const diff = getDaysDifference(todayIso, targetIso);
+        list.push({
+          id: occ.id,
+          title: lang === 'fa' ? occ.titleFa || occ.titleEn : occ.titleEn || occ.titleFa,
+          daysLeft: diff,
+          targetIso,
+          isCustom: true,
+        });
       }
-      const diff = getDaysDifference(todayIso, targetIso);
-      list.push({
-        id: occ.id,
-        title: lang === 'fa' ? occ.titleFa || occ.titleEn : occ.titleEn || occ.titleFa,
-        daysLeft: diff,
-        targetIso,
-        isCustom: true,
-      });
     }
 
-    // Scan next 120 days for notable upcoming holidays (up to 4 items)
     let foundHolidays = 0;
     for (let offset = 0; offset <= 120 && foundHolidays < 4; offset += 1) {
       const scanIso = addDaysIso(todayIso, offset);
@@ -150,7 +175,6 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
       }
     }
 
-    // Include upcoming FIFA World Cup / Olympics / Winter Olympics milestones
     if (settings.holidayOriginsEnabled.sportsEvents !== false) {
       const sportsCd = getUpcomingSportsCountdowns(todayIso);
       for (const sc of sportsCd) {
@@ -211,13 +235,15 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
   const completedTasks = dayRecord.checklist.filter((c) => c.done).length;
 
   return (
-    <aside className="hengam-themed-panel flex w-full lg:w-[340px] xl:w-[360px] shrink-0 flex-col gap-4 rounded-xl border border-[var(--border-hairline)] p-4">
-      {/* Selected Date Hero Header */}
+    <aside className="hengam-themed-panel flex w-full lg:w-[348px] xl:w-[372px] shrink-0 flex-col gap-4 rounded-xl border border-[var(--border-hairline)] p-4">
+      {/* Selected Date Header */}
       <div className="border-b border-[var(--border-hairline)] pb-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="flex items-baseline gap-2 text-3xl font-bold tracking-tight text-[var(--text-primary)] tabular-nums">
-              <span>{localizeDigits(selectedJalali.jd, lang)}</span>
+            <div className="flex items-baseline gap-2 text-3xl font-bold tracking-tight tabular-nums">
+              <span className={selectedIsHoliday ? 'text-[var(--holiday-text)]' : 'text-[var(--text-primary)]'}>
+                {localizeDigits(selectedJalali.jd, lang)}
+              </span>
               <span className="text-lg font-semibold text-[var(--text-secondary)]">
                 {lang === 'fa'
                   ? JALALI_MONTHS_FA[selectedJalali.jm - 1]
@@ -239,14 +265,70 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
           </button>
         </div>
 
-        {(settings.showGregorian || settings.showHijri) && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] tabular-nums">
+        {(settings.showImperial || settings.showGregorian || settings.showHijri) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)] tabular-nums">
+            {settings.showImperial && (
+              <span className="inline-flex items-center gap-1 text-[var(--text-secondary)] font-medium">
+                <ImperialCrownIcon className="w-3 h-3 text-[var(--accent-primary)]" />
+                <span>{formatImperialFull(selectedIso, lang)}</span>
+              </span>
+            )}
+            {settings.showImperial && (settings.showGregorian || settings.showHijri) && (
+              <span aria-hidden="true">·</span>
+            )}
             {settings.showGregorian && <span>{formatGregorianFull(selectedIso, lang)}</span>}
             {settings.showGregorian && settings.showHijri && <span aria-hidden="true">·</span>}
             {settings.showHijri && <span>{formatHijriFull(selectedIso, lang)}</span>}
           </div>
         )}
       </div>
+
+      {/* Smart Rescheduling Suggestions after conflicts/edits */}
+      {rescheduleSuggestions.length > 0 && (
+        <section className="space-y-2 rounded-xl border border-[var(--border-strong)] bg-[var(--accent-soft)] p-3 text-xs">
+          <div className="font-semibold text-[var(--text-primary)]">
+            {t.rescheduleBannerTitle}
+          </div>
+          <div className="space-y-2">
+            {rescheduleSuggestions.map((s) => (
+              <div
+                key={s.eventId}
+                className="flex flex-col gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span dir="auto" className="truncate font-semibold text-[var(--text-primary)]">
+                    {s.eventTitle}
+                  </span>
+                  <span className="shrink-0 text-[11px] font-mono-tabular text-[var(--accent-primary)]">
+                    {localizeDigits(`${s.suggestedStartTime}–${s.suggestedEndTime}`, lang)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {s.reason === 'rest-hours' ? t.restWarning : t.conflictWarning}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onDismissReschedule(s.eventId)}
+                      className="rounded px-2 py-0.5 text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
+                    >
+                      {t.dismissSuggestion}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onApplyReschedule(s)}
+                      className="rounded bg-[var(--accent-primary)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-contrast)]"
+                    >
+                      {t.applyReschedule}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Holidays & Observances */}
       {holidays.length > 0 && (
@@ -267,7 +349,7 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-2 font-semibold">
-                  {h.sportKind && <SportBadgeIcon kind={h.sportKind} className="w-4 h-4 shrink-0" />}
+                  <DayEventSymbolIcon kind={getEventSymbolForHoliday(h)} className="w-4 h-4 shrink-0" />
                   <span>{lang === 'fa' ? h.titleFa : h.titleEn}</span>
                 </div>
                 <div className="mt-0.5 text-[11px] opacity-80">
@@ -279,12 +361,42 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
                           ? ` · ${lang === 'fa' ? h.descriptionFa : h.descriptionEn}`
                           : ''
                       }`
+                    : h.origin === 'great-figure'
+                    ? t.greatFigureLabel
                     : h.origin === 'iran-religious'
                     ? t.religiousHoliday
                     : h.origin === 'us-official' || h.origin === 'international'
                     ? t.usInternational
                     : t.culturalOccasion}
                 </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Dedicated Great Figures Highlight */}
+      {greatFigures.length > 0 && (
+        <section className="space-y-2 border-b border-[var(--border-hairline)] pb-4">
+          <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
+            {t.greatFiguresSection}
+          </h3>
+          <div className="space-y-2">
+            {greatFigures.map((fig) => (
+              <div
+                key={fig.id}
+                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-3 text-xs"
+              >
+                <div className="flex items-center gap-2 font-bold text-[var(--text-primary)]">
+                  <DayEventSymbolIcon kind="great-figure" className="w-4 h-4 shrink-0" />
+                  <span>{lang === 'fa' ? fig.nameFa : fig.nameEn}</span>
+                </div>
+                <div className="mt-0.5 text-[11px] font-medium text-[var(--accent-secondary)]">
+                  {lang === 'fa' ? fig.eraFa : fig.eraEn}
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                  {lang === 'fa' ? fig.summaryFa : fig.summaryEn}
+                </p>
               </div>
             ))}
           </div>
@@ -517,7 +629,12 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
                 <div className="flex gap-2">
                   <select
                     value={occMonth}
-                    onChange={(e) => setOccMonth(Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextMonth = Number(e.target.value);
+                      const maxForMonth = jalaaliMonthLength(selectedJalali.jy, nextMonth);
+                      setOccMonth(nextMonth);
+                      setOccDay((prev) => Math.min(prev, maxForMonth));
+                    }}
                     className="flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
                   >
                     {JALALI_MONTHS_FA.map((m, idx) => (
@@ -529,9 +646,13 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
                   <input
                     type="number"
                     min={1}
-                    max={31}
+                    max={jalaaliMonthLength(selectedJalali.jy, occMonth)}
                     value={occDay}
-                    onChange={(e) => setOccDay(Math.min(31, Math.max(1, Number(e.target.value))))}
+                    onChange={(e) => {
+                      const maxForMonth = jalaaliMonthLength(selectedJalali.jy, occMonth);
+                      const parsed = Number(e.target.value) || 1;
+                      setOccDay(Math.min(maxForMonth, Math.max(1, parsed)));
+                    }}
                     className="w-16 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] tabular-nums"
                   />
                   <button
@@ -550,16 +671,16 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
                   key={cd.id}
                   className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-[var(--bg-subtle)]/60"
                 >
-                    <button
-                      type="button"
-                      onClick={() => onSelectDate(cd.targetIso)}
-                      className="inline-flex min-w-0 flex-1 items-center gap-1.5 truncate text-start text-[var(--text-primary)] hover:underline"
-                    >
-                      {cd.sportKind && (
-                        <SportBadgeIcon kind={cd.sportKind} className="w-3.5 h-3.5 shrink-0" />
-                      )}
-                      <span className="truncate">{cd.title}</span>
-                    </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectDate(cd.targetIso)}
+                    className="inline-flex min-w-0 flex-1 items-center gap-1.5 truncate text-start text-[var(--text-primary)] hover:underline"
+                  >
+                    {cd.sportKind && (
+                      <SportBadgeIcon kind={cd.sportKind} className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">{cd.title}</span>
+                  </button>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                       {cd.daysLeft === 0
@@ -605,7 +726,7 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
         </blockquote>
       </section>
 
-      {/* Date Converter Quick Launcher */}
+      {/* 4-Calendar Date Converter Quick Launcher */}
       <button
         type="button"
         onClick={onOpenConverter}
@@ -616,7 +737,7 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
           <span>{t.dateConverter}</span>
         </span>
         <span className="text-[11px] text-[var(--text-muted)]">
-          {lang === 'fa' ? 'شمسی · میلادی · قمری' : 'Jalali · Greg · Hijri'}
+          {lang === 'fa' ? 'شمسی · شاهنشاهی · میلادی · قمری' : 'Jalali · Imperial · Greg · Hijri'}
         </span>
       </button>
     </aside>

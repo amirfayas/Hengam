@@ -1,6 +1,6 @@
 export type Language = 'fa' | 'en';
 export type CalendarViewMode = 'month' | 'week' | 'day';
-export type BaseThemeMode = 'light' | 'dark' | 'paper';
+export type BaseThemeMode = 'light' | 'dark' | 'auto';
 export type DynamicThemeId =
   | 'nowruz'
   | 'yalda'
@@ -14,7 +14,11 @@ export type DynamicThemeId =
   | 'world-cup'
   | 'olympics'
   | 'winter-olympics';
-export type ActiveThemeId = BaseThemeMode | DynamicThemeId;
+export type ActiveThemeId = 'light' | 'dark' | DynamicThemeId;
+
+export type AnimationIntensity = 'full' | 'subtle' | 'off';
+export type TypographyScale = 'comfortable' | 'compact' | 'editorial';
+export type LayoutDensity = 'cozy' | 'compact';
 
 export type EventCategory = 'work' | 'personal' | 'health' | 'finance' | 'occasion';
 export type HolidayOrigin =
@@ -23,8 +27,27 @@ export type HolidayOrigin =
   | 'iran-cultural'
   | 'us-official'
   | 'international'
-  | 'sports';
+  | 'sports'
+  | 'great-figure';
+
 export type SportKind = 'world-cup' | 'olympics' | 'winter-olympics' | 'sports-day';
+
+export type EventSymbolKind =
+  | 'world-cup'
+  | 'olympics'
+  | 'winter-olympics'
+  | 'sports-day'
+  | 'christmas'
+  | 'halloween'
+  | 'nowruz'
+  | 'yalda'
+  | 'fire'
+  | 'love'
+  | 'great-figure'
+  | 'holiday'
+  | 'eid'
+  | 'mourning'
+  | 'reminder';
 
 export interface JalaliDate {
   jy: number;
@@ -44,11 +67,33 @@ export interface HijriDate {
   hd: number;
 }
 
+export interface ImperialDate {
+  iy: number;
+  im: number;
+  id: number;
+}
+
+export interface GreatFigureEntry {
+  id: string;
+  calendar: 'jalali' | 'gregorian';
+  month: number;
+  day: number;
+  nameFa: string;
+  nameEn: string;
+  titleFa: string;
+  titleEn: string;
+  eraFa: string;
+  eraEn: string;
+  summaryFa: string;
+  summaryEn: string;
+}
+
 export interface HolidayItem {
   id: string;
   origin: HolidayOrigin;
   isOfficialHoliday: boolean;
   sportKind?: SportKind;
+  symbol?: EventSymbolKind;
   titleFa: string;
   titleEn: string;
   descriptionFa?: string;
@@ -119,6 +164,13 @@ export interface CityPreset {
   timezone: string;
 }
 
+export interface EventWindowsConfig {
+  holidaySeasonDays: number; // Days leading into Dec 25..Jan 5 window (default 36: Dec 1..Jan 5)
+  nowruzDays: number; // Total days centered around Farvardin 1 (default 21: Esfand 25..Farvardin 15)
+  yaldaDays: number; // Days around Azar 30 (default 5: Azar 28..Dey 2)
+  halloweenDays: number; // Days around Oct 31 (default 10)
+}
+
 export interface AppSettings {
   language: Language;
   baseTheme: BaseThemeMode;
@@ -126,12 +178,21 @@ export interface AppSettings {
   dynamicThemeOverride: ActiveThemeId | null;
   dynamicThemeOverrideDate?: string | null;
   lockDynamicTheme: boolean;
+  animationIntensity: AnimationIntensity;
+  desktopIconAdaptation: boolean;
+  typographyScale: TypographyScale;
+  layoutDensity: LayoutDensity;
   showGregorian: boolean;
   showHijri: boolean;
+  showImperial: boolean;
+  showCornerWeather: boolean;
   hourFormat: '24' | '12';
   showSeconds: boolean;
   soundEnabled: boolean;
   soundVolume: number; // 0..1
+  quietHoursEnabled: boolean;
+  quietHoursStart: string; // HH:mm
+  quietHoursEnd: string; // HH:mm
   tempUnit: 'C' | 'F';
   weatherAutoDetect: boolean;
   weatherCityId: string;
@@ -145,13 +206,24 @@ export interface AppSettings {
     iranReligious: boolean;
     iranCultural: boolean;
     usInternational: boolean;
-    sportsEvents?: boolean;
+    sportsEvents: boolean;
+    greatFigures: boolean;
+    personalEvents: boolean;
   };
+  eventWindows: EventWindowsConfig;
+  smartQuickAddEnabled: boolean;
+  restProtectionEnabled: boolean;
+  restHoursStart: string; // HH:mm e.g. 22:00
+  restHoursEnd: string; // HH:mm e.g. 07:30
+  autoRescheduleSuggestions: boolean;
   focusMode: boolean;
   githubRepo: string; // e.g. amirfayas/Hengam
   autoCheckUpdates: boolean;
   weekStartsOnSaturday: boolean;
+  autoBackupFrequency: BackupFrequency;
+  lastAutoBackupAt?: string | null;
   defaultLightApplied?: boolean;
+  v2DefaultsApplied?: boolean;
 }
 
 export interface HengamNotification {
@@ -181,3 +253,25 @@ export interface UpdateProgress {
   version: string;
   percent: number;
 }
+
+export interface RescheduleSuggestion {
+  eventId: string;
+  eventTitle: string;
+  dateIso: string;
+  suggestedStartTime: string;
+  suggestedEndTime: string;
+  reason: 'overlap' | 'rest-hours';
+}
+
+export type BackupFrequency = 'off' | 'hourly' | 'daily' | 'weekly';
+
+export interface BackupSnapshotMeta {
+  id: string;
+  createdAt: string;
+  appVersion: string;
+  reason: 'auto' | 'manual' | 'pre-restore';
+  eventCount: number;
+  noteCount: number;
+  occasionCount: number;
+}
+

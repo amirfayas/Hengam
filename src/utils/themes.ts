@@ -1,7 +1,15 @@
-import { ActiveThemeId, AppSettings, DynamicThemeId } from '../types/calendar';
+import {
+  ActiveThemeId,
+  AnimationIntensity,
+  AppSettings,
+  DynamicThemeId,
+  EventWindowsConfig,
+  LayoutDensity,
+  TypographyScale,
+} from '../types/calendar';
 import { getHolidaysForDate } from '../data/holidays';
 import { getActiveTournamentForDate } from '../data/sports';
-import { isoToJalali, parseIsoDate } from './calendars';
+import { getDaysDifference, isoToJalali, jalaliToIso, parseIsoDate, toIsoDate } from './calendars';
 
 export interface DynamicThemeMeta {
   id: DynamicThemeId;
@@ -129,26 +137,52 @@ export const DYNAMIC_THEME_CATALOG: Record<DynamicThemeId, DynamicThemeMeta> = {
   },
 };
 
+const DEFAULT_EVENT_WINDOWS: EventWindowsConfig = {
+  holidaySeasonDays: 36,
+  nowruzDays: 21,
+  yaldaDays: 5,
+  halloweenDays: 10,
+};
+
+function isWithinSymmetricWindow(iso: string, anchorIso: string, beforeDays: number, afterDays: number): boolean {
+  const diff = getDaysDifference(anchorIso, iso);
+  return diff >= -beforeDays && diff <= afterDays;
+}
+
 export function detectSeasonalThemeForDate(
   iso: string,
-  enabledOrigins?: AppSettings['holidayOriginsEnabled']
+  enabledOrigins?: AppSettings['holidayOriginsEnabled'],
+  eventWindows?: EventWindowsConfig
 ): DynamicThemeId | null {
+  const windows = eventWindows || DEFAULT_EVENT_WINDOWS;
   const j = isoToJalali(iso);
   const g = parseIsoDate(iso);
   const holidays = getHolidaysForDate(iso, enabledOrigins);
 
-  // 1. Chaharshanbe Suri (check before Nowruz window so it isn't shadowed in late Esfand)
+  // 1. Chaharshanbe Suri (always checked before Nowruz window)
   if (holidays.some((h) => h.id.startsWith('ir-chaharshanbe-suri-'))) {
     return 'chaharshanbe-suri';
   }
 
-  // 2. Nowruz & Persian Spring Window: Esfand 25..end and Farvardin 1..15
-  if ((j.jm === 12 && j.jd >= 25) || (j.jm === 1 && j.jd <= 15)) {
+  // 2. Nowruz & Persian Spring Window (configurable around Farvardin 1)
+  const nowruzDays = Math.max(1, windows.nowruzDays);
+  const nowruzBefore = Math.min(10, Math.floor((nowruzDays - 1) * 0.3));
+  const nowruzAfter = Math.max(0, nowruzDays - 1 - nowruzBefore);
+  const farvardinThisYear = jalaliToIso(j.jy, 1, 1);
+  const farvardinNextYear = jalaliToIso(j.jy + 1, 1, 1);
+  if (
+    isWithinSymmetricWindow(iso, farvardinThisYear, nowruzBefore, nowruzAfter) ||
+    isWithinSymmetricWindow(iso, farvardinNextYear, nowruzBefore, nowruzAfter)
+  ) {
     return 'nowruz';
   }
 
-  // 3. Yalda Night Window: Azar 28..30 and Dey 1..2 (takes precedence over Holiday Season during Yalda)
-  if ((j.jm === 9 && j.jd >= 28) || (j.jm === 10 && j.jd <= 2)) {
+  // 3. Yalda Night Window (configurable around Azar 30)
+  const yaldaDays = Math.max(1, windows.yaldaDays);
+  const yaldaBefore = Math.floor((yaldaDays - 1) / 2);
+  const yaldaAfter = Math.max(0, yaldaDays - 1 - yaldaBefore);
+  const yaldaAnchor = jalaliToIso(j.jy, 9, 30);
+  if (isWithinSymmetricWindow(iso, yaldaAnchor, yaldaBefore, yaldaAfter)) {
     return 'yalda';
   }
 
@@ -191,7 +225,7 @@ export function detectSeasonalThemeForDate(
     return 'love-day';
   }
 
-  // 7. Global Major Sports Tournaments (Winter Olympics, Summer Olympics, FIFA World Cup)
+  // 7. Global Major Sports Tournaments
   if (!enabledOrigins || enabledOrigins.sportsEvents !== false) {
     const activeTournament = getActiveTournamentForDate(iso);
     if (activeTournament) {
@@ -201,28 +235,50 @@ export function detectSeasonalThemeForDate(
     }
   }
 
-  // 8. Halloween & Thanksgiving Autumn Season: Oct 25 .. Nov 30 (if US/Intl enabled)
-  if (
-    (!enabledOrigins || enabledOrigins.usInternational) &&
-    ((g.gm === 10 && g.gd >= 25) || g.gm === 11)
-  ) {
-    return 'autumn-fest';
+  // 8. Halloween & Thanksgiving Autumn Season (Oct 31 window + Thanksgiving week)
+  if (!enabledOrigins || enabledOrigins.usInternational) {
+    const hwDays = Math.max(1, windows.halloweenDays);
+    const hwBefore = Math.max(0, hwDays - 2);
+    const hwAfter = Math.min(2, hwDays - 1);
+    const halloweenAnchor = toIsoDate(g.gy, 10, 31);
+    const isThanksgivingSeason =
+      (g.gm === 11 && g.gd >= 18 && g.gd <= 30) ||
+      isWithinSymmetricWindow(iso, halloweenAnchor, hwBefore, hwAfter);
+    if (isThanksgivingSeason) {
+      return 'autumn-fest';
+    }
   }
 
-  // 9. Christmas, Holiday Season & New Year: Dec 1 .. Jan 5 (if US/Intl enabled)
-  if (
-    (!enabledOrigins || enabledOrigins.usInternational) &&
-    (g.gm === 12 || (g.gm === 1 && g.gd <= 5))
-  ) {
-    return 'holiday-season';
+  // 9. Christmas, Holiday Season & New Year (configurable length ending Jan 5)
+  if (!enabledOrigins || enabledOrigins.usInternational) {
+    const hsDays = Math.max(1, windows.holidaySeasonDays);
+    const hsAfter = Math.min(11, Math.max(0, Math.round(hsDays * 0.3)));
+    const hsBefore = Math.max(0, hsDays - 1 - hsAfter);
+    const xmasThisYear = toIsoDate(g.gy, 12, 25);
+    const xmasLastYear = toIsoDate(g.gy - 1, 12, 25);
+    if (
+      isWithinSymmetricWindow(iso, xmasThisYear, hsBefore, hsAfter) ||
+      isWithinSymmetricWindow(iso, xmasLastYear, hsBefore, hsAfter)
+    ) {
+      return 'holiday-season';
+    }
   }
 
-  // 10. Other Iranian cultural / national or international celebration days
+  // 10. Other Iranian cultural / national or Great Figure celebration days
   if (holidays.length > 0) {
     return 'iran-celebration';
   }
 
   return null;
+}
+
+export function resolvePreferredBaseDark(baseTheme: AppSettings['baseTheme']): boolean {
+  if (baseTheme === 'dark') return true;
+  if (baseTheme === 'light') return false;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  return false;
 }
 
 export function resolveActiveTheme(
@@ -234,9 +290,15 @@ export function resolveActiveTheme(
   isUsingDynamic: boolean;
   isDarkResolved: boolean;
 } {
-  const detectedDynamic = detectSeasonalThemeForDate(todayIso, settings.holidayOriginsEnabled);
+  const preferDark = resolvePreferredBaseDark(settings.baseTheme);
+  const baseResolved: 'light' | 'dark' = preferDark ? 'dark' : 'light';
+  const detectedDynamic = detectSeasonalThemeForDate(
+    todayIso,
+    settings.holidayOriginsEnabled,
+    settings.eventWindows
+  );
 
-  let activeTheme: ActiveThemeId = settings.baseTheme;
+  let activeTheme: ActiveThemeId = baseResolved;
   let isUsingDynamic = false;
 
   if (settings.dynamicThemeOverride) {
@@ -256,7 +318,7 @@ export function resolveActiveTheme(
     isUsingDynamic = true;
   }
 
-  const isDarkResolved = isThemeDark(activeTheme, settings.baseTheme === 'dark');
+  const isDarkResolved = isThemeDark(activeTheme, preferDark);
 
   return {
     activeTheme,
@@ -278,7 +340,13 @@ export function isThemeDark(themeId: ActiveThemeId, preferDarkBase = false): boo
   return ['dark', 'yalda', 'chaharshanbe-suri', 'mourning-ashura', 'autumn-fest'].includes(themeId);
 }
 
-export function applyThemeToDom(themeId: ActiveThemeId, preferDarkBase = false): void {
+export function applyThemeToDom(
+  themeId: ActiveThemeId,
+  preferDarkBase = false,
+  animationIntensity: AnimationIntensity = 'full',
+  typographyScale: TypographyScale = 'comfortable',
+  layoutDensity: LayoutDensity = 'cozy'
+): void {
   const root = document.documentElement;
   if (isThemeDark(themeId, preferDarkBase)) {
     root.classList.add('dark');
@@ -286,4 +354,7 @@ export function applyThemeToDom(themeId: ActiveThemeId, preferDarkBase = false):
     root.classList.remove('dark');
   }
   root.setAttribute('data-hengam-theme', themeId);
+  root.setAttribute('data-hengam-anim', animationIntensity);
+  root.setAttribute('data-hengam-type', typographyScale);
+  root.setAttribute('data-hengam-density', layoutDensity);
 }

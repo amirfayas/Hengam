@@ -201,8 +201,10 @@ export const EventModal: React.FC<EventModalProps> = ({
             </div>
           </div>
 
-          {/* Smart Conflict & Holiday Alerts */}
-          {(conflictInfo.overlappingEvents.length > 0 || conflictInfo.isOfficialHoliday) && (
+          {/* Smart Conflict, Rest Protection & Holiday Alerts */}
+          {(conflictInfo.overlappingEvents.length > 0 ||
+            conflictInfo.restOverlap ||
+            conflictInfo.isOfficialHoliday) && (
             <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 text-xs">
               {conflictInfo.isOfficialHoliday && (
                 <div className="text-[var(--holiday-text)]">
@@ -210,37 +212,45 @@ export const EventModal: React.FC<EventModalProps> = ({
                   <span className="opacity-85">({conflictInfo.holidayTitles.join(' · ')})</span>
                 </div>
               )}
-              {conflictInfo.overlappingEvents.length > 0 && (
-                <div className="space-y-1.5 text-[var(--observance-text)]">
-                  <div className="font-semibold">
-                    {t.conflictWarning}:{' '}
-                    {conflictInfo.overlappingEvents.map((e) => e.title).join('، ')}
-                  </div>
-                  {conflictInfo.suggestedStartTime && conflictInfo.suggestedEndTime && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[var(--text-secondary)]">
-                      <span>
-                        {t.suggestedSlot}:{' '}
-                        <strong className="tabular-nums text-[var(--text-primary)]">
-                          {localizeDigits(
-                            `${conflictInfo.suggestedStartTime} – ${conflictInfo.suggestedEndTime}`,
-                            lang
-                          )}
-                        </strong>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStartTime(conflictInfo.suggestedStartTime!);
-                          setEndTime(conflictInfo.suggestedEndTime!);
-                        }}
-                        className="rounded-md bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-primary)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)]"
-                      >
-                        {t.applySuggestion}
-                      </button>
-                    </div>
-                  )}
+
+              {conflictInfo.restOverlap && (
+                <div className="font-semibold text-[var(--observance-text)]">
+                  {t.restWarning}
                 </div>
               )}
+
+              {conflictInfo.overlappingEvents.length > 0 && (
+                <div className="font-semibold text-[var(--observance-text)]">
+                  {t.conflictWarning}:{' '}
+                  {conflictInfo.overlappingEvents.map((e) => e.title).join('، ')}
+                </div>
+              )}
+
+              {(conflictInfo.overlappingEvents.length > 0 || conflictInfo.restOverlap) &&
+                conflictInfo.suggestedStartTime &&
+                conflictInfo.suggestedEndTime && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[var(--text-secondary)]">
+                    <span>
+                      {t.suggestedSlot}:{' '}
+                      <strong className="tabular-nums text-[var(--text-primary)]">
+                        {localizeDigits(
+                          `${conflictInfo.suggestedStartTime} – ${conflictInfo.suggestedEndTime}`,
+                          lang
+                        )}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStartTime(conflictInfo.suggestedStartTime!);
+                        setEndTime(conflictInfo.suggestedEndTime!);
+                      }}
+                      className="rounded-md bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-primary)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)]"
+                    >
+                      {t.applySuggestion}
+                    </button>
+                  </div>
+                )}
             </div>
           )}
 

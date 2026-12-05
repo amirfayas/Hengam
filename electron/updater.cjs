@@ -315,13 +315,14 @@ async function checkAndStageUpdate(
   }
 }
 
-function schedulePortableSwapOnExit(stagedExePath) {
+function schedulePortableSwapOnExit(stagedExePath, relaunchAfterSwap = false) {
   const targetExe = process.env.PORTABLE_EXECUTABLE_FILE;
   if (!targetExe || !fs.existsSync(stagedExePath) || process.platform !== 'win32') {
     return;
   }
 
   const scriptPath = path.join(os.tmpdir(), `hengam-swap-${Date.now()}.cmd`);
+  const relaunchLine = relaunchAfterSwap ? `start "" "${targetExe}"` : '';
   const scriptContent = [
     '@echo off',
     'set tries=0',
@@ -335,9 +336,12 @@ function schedulePortableSwapOnExit(stagedExePath) {
     '  goto retry',
     ')',
     'ie4uinit.exe -show > nul 2>&1',
+    relaunchLine,
     ':cleanup',
     `del "%~f0"`,
-  ].join('\r\n');
+  ]
+    .filter(Boolean)
+    .join('\r\n');
 
   fs.writeFileSync(scriptPath, scriptContent, 'utf8');
   const child = spawn('cmd.exe', ['/c', scriptPath], {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActiveThemeId, DynamicThemeId, Language } from '../types/calendar';
+import { ActiveThemeId, AnimationIntensity, DynamicThemeId, Language } from '../types/calendar';
 import { parseIsoDate } from '../utils/calendars';
 import { DYNAMIC_THEME_CATALOG } from '../utils/themes';
 
@@ -9,6 +9,7 @@ interface FestiveAtmosphereProps {
   focusMode: boolean;
   isDark: boolean;
   language: Language;
+  animationIntensity?: AnimationIntensity;
 }
 
 type ParticleKind =
@@ -395,31 +396,28 @@ const FestiveGarlandBar: React.FC<{ theme: DynamicThemeId; isDark: boolean }> = 
 
         {/* Twinkling Bulbs / Blossoms */}
         {bulbs.map((b) => (
-          <g
-            key={b.idx}
-            transform={`translate(${b.x}, ${b.y})`}
-            className={b.even ? 'hengam-twinkle-a' : 'hengam-twinkle-b'}
-            style={{ transformOrigin: `${b.x}px ${b.y}px` }}
-          >
-            <rect x="-2" y="-3.5" width="4" height="3.5" rx="1" fill="#475569" />
-            <circle cx="0" cy="5.5" r="7.5" fill={b.color} opacity="0.22" />
-            {theme === 'love-day' ? (
-              <path
-                d="M0 3 C2.8 -0.5, 6 2.8, 0 8.5 C-6 2.8, -2.8 -0.5, 0 3 Z"
-                fill={b.color}
-                filter="url(#hengamBulbGlow)"
-              />
-            ) : (
-              <ellipse
-                cx="0"
-                cy="4.8"
-                rx="3.6"
-                ry="5"
-                fill={b.color}
-                filter="url(#hengamBulbGlow)"
-              />
-            )}
-            <circle cx="-1" cy="3" r="1" fill="#FFFFFF" opacity="0.7" />
+          <g key={b.idx} transform={`translate(${b.x}, ${b.y})`}>
+            <g className={`hengam-bulb-inner ${b.even ? 'hengam-twinkle-a' : 'hengam-twinkle-b'}`}>
+              <rect x="-2" y="-3.5" width="4" height="3.5" rx="1" fill="#475569" />
+              <circle cx="0" cy="5.5" r="7.5" fill={b.color} opacity="0.22" />
+              {theme === 'love-day' ? (
+                <path
+                  d="M0 3 C2.8 -0.5, 6 2.8, 0 8.5 C-6 2.8, -2.8 -0.5, 0 3 Z"
+                  fill={b.color}
+                  filter="url(#hengamBulbGlow)"
+                />
+              ) : (
+                <ellipse
+                  cx="0"
+                  cy="4.8"
+                  rx="3.6"
+                  ry="5"
+                  fill={b.color}
+                  filter="url(#hengamBulbGlow)"
+                />
+              )}
+              <circle cx="-1" cy="3" r="1" fill="#FFFFFF" opacity="0.7" />
+            </g>
           </g>
         ))}
       </svg>
@@ -885,9 +883,10 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
   focusMode,
   isDark,
   language,
+  animationIntensity = 'full',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [systemReducedMotion, setSystemReducedMotion] = useState(false);
 
   const dynamicTheme = useMemo(
     () => (isDynamicTheme(activeTheme) ? activeTheme : null),
@@ -896,11 +895,14 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setReducedMotion(mq.matches);
+    const sync = () => setSystemReducedMotion(mq.matches);
     sync();
     mq.addEventListener?.('change', sync);
     return () => mq.removeEventListener?.('change', sync);
   }, []);
+
+  const reducedMotion = systemReducedMotion || animationIntensity === 'off';
+  const isSubtle = animationIntensity === 'subtle';
 
   useEffect(() => {
     if (!dynamicTheme || focusMode || reducedMotion) return;
@@ -909,7 +911,9 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const { kind, count } = getParticleSpec(dynamicTheme, todayIso, isDark);
+    const spec = getParticleSpec(dynamicTheme, todayIso, isDark);
+    const kind = spec.kind;
+    const count = isSubtle ? Math.max(10, Math.floor(spec.count * 0.42)) : spec.count;
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -960,7 +964,7 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [dynamicTheme, focusMode, isDark, reducedMotion, todayIso]);
+  }, [dynamicTheme, focusMode, isDark, isSubtle, reducedMotion, todayIso]);
 
   if (!dynamicTheme || focusMode) {
     return null;
@@ -978,11 +982,12 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
 
       <FestiveGarlandBar theme={dynamicTheme} isDark={isDark} />
 
-      {!reducedMotion && dynamicTheme === 'holiday-season' && (
+      {!reducedMotion && !isSubtle && dynamicTheme === 'holiday-season' && (
         <SantaSleighSkyScene isDark={isDark} />
       )}
-      {!reducedMotion && dynamicTheme === 'nowruz' && <SpringSwallowSkyScene />}
+      {!reducedMotion && !isSubtle && dynamicTheme === 'nowruz' && <SpringSwallowSkyScene />}
       {!reducedMotion &&
+        !isSubtle &&
         (dynamicTheme === 'world-cup' ||
           dynamicTheme === 'olympics' ||
           dynamicTheme === 'winter-olympics') && <SportsSkyScene theme={dynamicTheme} />}

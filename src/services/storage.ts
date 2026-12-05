@@ -1,4 +1,4 @@
-import { AppSettings, CalendarEvent, CustomOccasion, DayRecord } from '../types/calendar';
+import { AppSettings, BaseThemeMode, CalendarEvent, CustomOccasion, DayRecord } from '../types/calendar';
 
 export interface HengamPersistedState {
   settings: AppSettings;
@@ -17,12 +17,21 @@ export const DEFAULT_SETTINGS: AppSettings = {
   dynamicThemeOverride: null,
   dynamicThemeOverrideDate: null,
   lockDynamicTheme: false,
+  animationIntensity: 'full',
+  desktopIconAdaptation: true,
+  typographyScale: 'comfortable',
+  layoutDensity: 'cozy',
   showGregorian: true,
   showHijri: true,
+  showImperial: true,
+  showCornerWeather: true,
   hourFormat: '24',
   showSeconds: true,
   soundEnabled: true,
   soundVolume: 0.45,
+  quietHoursEnabled: true,
+  quietHoursStart: '23:00',
+  quietHoursEnd: '07:00',
   tempUnit: 'C',
   weatherAutoDetect: true,
   weatherCityId: 'tehran',
@@ -36,12 +45,28 @@ export const DEFAULT_SETTINGS: AppSettings = {
     iranCultural: true,
     usInternational: true,
     sportsEvents: true,
+    greatFigures: true,
+    personalEvents: true,
   },
+  eventWindows: {
+    holidaySeasonDays: 36,
+    nowruzDays: 21,
+    yaldaDays: 5,
+    halloweenDays: 10,
+  },
+  smartQuickAddEnabled: true,
+  restProtectionEnabled: true,
+  restHoursStart: '22:00',
+  restHoursEnd: '07:30',
+  autoRescheduleSuggestions: true,
   focusMode: false,
   githubRepo: 'amirfayas/Hengam',
   autoCheckUpdates: true,
   weekStartsOnSaturday: true,
+  autoBackupFrequency: 'daily',
+  lastAutoBackupAt: null,
   defaultLightApplied: true,
+  v2DefaultsApplied: true,
 };
 
 export function normalizePersistedState(
@@ -63,23 +88,41 @@ export function normalizePersistedState(
       ? 'amirfayas/Hengam'
       : savedRepo;
 
+  const rawBase = parsed.settings?.baseTheme as string | undefined;
+  const normalizedBaseTheme: BaseThemeMode =
+    rawBase === 'dark' ? 'dark' : rawBase === 'auto' ? 'auto' : 'light';
+
+  const rawOverride = parsed.settings?.dynamicThemeOverride as string | null | undefined;
+  const normalizedOverride =
+    rawOverride === 'paper' ? 'light' : parsed.settings?.dynamicThemeOverride ?? null;
+
   const mergedSettings: AppSettings = {
     ...DEFAULT_SETTINGS,
     ...(parsed.settings || {}),
+    baseTheme: normalizedBaseTheme,
+    dynamicThemeOverride: normalizedOverride,
     githubRepo: migratedRepo,
     holidayOriginsEnabled: {
       ...DEFAULT_SETTINGS.holidayOriginsEnabled,
       ...(parsed.settings?.holidayOriginsEnabled || {}),
       sportsEvents: parsed.settings?.holidayOriginsEnabled?.sportsEvents ?? true,
+      greatFigures: parsed.settings?.holidayOriginsEnabled?.greatFigures ?? true,
+      personalEvents: parsed.settings?.holidayOriginsEnabled?.personalEvents ?? true,
+    },
+    eventWindows: {
+      ...DEFAULT_SETTINGS.eventWindows,
+      ...(parsed.settings?.eventWindows || {}),
     },
   };
 
-  if (!parsed.settings?.defaultLightApplied) {
+  if (!parsed.settings?.v2DefaultsApplied) {
     mergedSettings.baseTheme = 'light';
     mergedSettings.dynamicThemesEnabled = true;
     mergedSettings.dynamicThemeOverride = null;
     mergedSettings.dynamicThemeOverrideDate = null;
+    mergedSettings.showImperial = true;
     mergedSettings.defaultLightApplied = true;
+    mergedSettings.v2DefaultsApplied = true;
   }
 
   return {

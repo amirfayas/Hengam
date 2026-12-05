@@ -1,6 +1,15 @@
 import { EventCategory } from '../types/calendar';
 import { JALALI_MONTHS_FA, GREGORIAN_MONTHS_EN, GREGORIAN_MONTHS_SHORT_EN, PERSIAN_DIGITS } from '../i18n/translations';
-import { addDaysIso, getPersianWeekdayIndex, isoToJalali, jalaliToIso, parseIsoDate, toIsoDate } from './calendars';
+import {
+  addDaysIso,
+  getPersianWeekdayIndex,
+  gregorianMonthLength,
+  isoToJalali,
+  jalaaliMonthLength,
+  jalaliToIso,
+  parseIsoDate,
+  toIsoDate,
+} from './calendars';
 
 export interface ParsedQuickAdd {
   title: string;
@@ -103,9 +112,9 @@ export function parseQuickAddText(rawInput: string, anchorTodayIso: string): Par
       const regex = new RegExp(`(\\d{1,2})\\s+${mName}`);
       const match = working.match(regex);
       if (match) {
-        const day = Math.min(31, Math.max(1, parseInt(match[1], 10)));
         const month = idx + 1;
         const year = month < jToday.jm ? jToday.jy + 1 : jToday.jy;
+        const day = Math.min(jalaaliMonthLength(year, month), Math.max(1, parseInt(match[1], 10)));
         dateIso = jalaliToIso(year, month, day);
         detectedDate = true;
         working = working.replace(match[0], ' ');
@@ -123,9 +132,9 @@ export function parseQuickAddText(rawInput: string, anchorTodayIso: string): Par
       const regex = new RegExp(`\\b(?:${full}|${short})\\s+(\\d{1,2})\\b`, 'i');
       const match = working.match(regex);
       if (match) {
-        const day = Math.min(31, Math.max(1, parseInt(match[1], 10)));
         const month = idx + 1;
         const year = month < gToday.gm ? gToday.gy + 1 : gToday.gy;
+        const day = Math.min(gregorianMonthLength(year, month), Math.max(1, parseInt(match[1], 10)));
         dateIso = toIsoDate(year, month, day);
         detectedDate = true;
         working = working.replace(match[0], ' ');
@@ -162,10 +171,23 @@ export function parseQuickAddText(rawInput: string, anchorTodayIso: string): Par
   }
 
   // 5. Time matching (Persian & English)
-  // Persian: "ساعت 5 عصر", "ساعت 9:30 صبح", "ساعت 18", "14:30"
-  const faTimeRegex = /(?:ساعت\s*)?(\d{1,2})(?::(\d{2}))?\s*(صبح|ظهر|عصر|شب|بعدازظهر|بعد از ظهر)?/;
+  // Order avoids capturing stray quantities like "جلسه 25 نفره ساعت 16" as hour 25
   const enTimeRegex = /\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i;
-  const iso24Regex = /\b(\d{1,2}):(\d{2})\b/;
+  const faColonRegex = /(?:ساعت\s*)?(\d{1,2}):(\d{2})(?:\s*(صبح|ظهر|عصر|شب|بعدازظهر|بعد از ظهر))?/;
+  const faSaatRegex = /ساعت\s*(\d{1,2})(?:\s*(صبح|ظهر|عصر|شب|بعدازظهر|بعد از ظهر))?/;
+  const faMeridiemRegex = /(\d{1,2})\s*(صبح|ظهر|عصر|شب|بعدازظهر|بعد از ظهر)/;
+
+  const applyPeriodHour = (rawHour: number, period: string): number => {
+    let h = rawHour;
+    if ((period === 'عصر' || period === 'شب' || period.includes('بعد')) && h < 12) {
+      h += 12;
+    } else if (period === 'ظهر' && h < 11) {
+      h += 12;
+    } else if (period === 'صبح' && h === 12) {
+      h = 0;
+    }
+    return h;
+  };
 
   const enMatch = working.match(enTimeRegex);
   if (enMatch) {
@@ -180,36 +202,31 @@ export function parseQuickAddText(rawInput: string, anchorTodayIso: string): Par
       working = working.replace(enMatch[0], ' ');
     }
   } else {
-    const hasExplicitClock = /(ساعت|صبح|ظهر|عصر|شب|بعدازظهر|بعد از ظهر|\d{1,2}:\d{2})/.test(working);
-    if (hasExplicitClock) {
-      const faMatch = working.match(faTimeRegex);
-      if (faMatch && (faMatch[2] || faMatch[3] || working.includes('ساعت'))) {
-        let hour = parseInt(faMatch[1], 10);
-        const minute = parseInt(faMatch[2] || '0', 10);
-        const period = faMatch[3] || '';
-        if ((period === 'عصر' || period === 'شب' || period.includes('بعد')) && hour < 12) {
-          hour += 12;
-        } else if (period === 'ظهر' && hour < 11) {
-          hour += 12;
-        } else if (period === 'صبح' && hour === 12) {
-          hour = 0;
-        }
-        if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
-          startTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-          detectedTime = true;
-          working = working.replace(faMatch[0], ' ');
-        }
-      } else {
-        const m24 = working.match(iso24Regex);
-        if (m24) {
-          const hour = parseInt(m24[1], 10);
-          const minute = parseInt(m24[2], 10);
-          if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
-            startTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-            detectedTime = true;
-            working = working.replace(m24[0], ' ');
-          }
-        }
+    const colonMatch = working.match(faColonRegex);
+    const saatMatch = colonMatch ? null : working.match(faSaatRegex);
+    const meridiemMatch = colonMatch || saatMatch ? null : working.match(faMeridiemRegex);
+
+    if (colonMatch) {
+      const hour = applyPeriodHour(parseInt(colonMatch[1], 10), colonMatch[3] || '');
+      const minute = parseInt(colonMatch[2], 10);
+      if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+        startTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+        detectedTime = true;
+        working = working.replace(colonMatch[0], ' ');
+      }
+    } else if (saatMatch) {
+      const hour = applyPeriodHour(parseInt(saatMatch[1], 10), saatMatch[2] || '');
+      if (hour >= 0 && hour <= 23) {
+        startTime = `${String(hour).padStart(2, '0')}:00`;
+        detectedTime = true;
+        working = working.replace(saatMatch[0], ' ');
+      }
+    } else if (meridiemMatch) {
+      const hour = applyPeriodHour(parseInt(meridiemMatch[1], 10), meridiemMatch[2] || '');
+      if (hour >= 0 && hour <= 23) {
+        startTime = `${String(hour).padStart(2, '0')}:00`;
+        detectedTime = true;
+        working = working.replace(meridiemMatch[0], ' ');
       }
     }
   }

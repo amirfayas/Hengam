@@ -1,4 +1,4 @@
-import { GregorianDate, HijriDate, JalaliDate, Language } from '../types/calendar';
+import { GregorianDate, HijriDate, ImperialDate, JalaliDate, Language } from '../types/calendar';
 import {
   GREGORIAN_MONTHS_EN,
   GREGORIAN_MONTHS_FA,
@@ -11,6 +11,8 @@ import {
   WEEKDAYS_EN_FULL,
   WEEKDAYS_FA_FULL,
 } from '../i18n/translations';
+
+export const IMPERIAL_YEAR_OFFSET = 1180;
 
 // Exact Borkowski Jalali-Gregorian conversion algorithm (valid 1178..1600+ SH)
 const BREAKS = [
@@ -69,6 +71,23 @@ export function jalaaliMonthLength(jy: number, jm: number): number {
   if (jm <= 6) return 31;
   if (jm <= 11) return 30;
   return isLeapJalaaliYear(jy) ? 30 : 29;
+}
+
+// Imperial (Shahanshahi) calendar helpers (exact correspondence with Solar Hijri + 1180)
+export function jalaliToImperial(jy: number, jm: number, jd: number): ImperialDate {
+  return { iy: jy + IMPERIAL_YEAR_OFFSET, im: jm, id: jd };
+}
+
+export function imperialToJalali(iy: number, im: number, id: number): JalaliDate {
+  return { jy: iy - IMPERIAL_YEAR_OFFSET, jm: im, jd: id };
+}
+
+export function isLeapImperialYear(iy: number): boolean {
+  return isLeapJalaaliYear(iy - IMPERIAL_YEAR_OFFSET);
+}
+
+export function imperialMonthLength(iy: number, im: number): number {
+  return jalaaliMonthLength(iy - IMPERIAL_YEAR_OFFSET, im);
 }
 
 function g2d(gy: number, gm: number, gd: number): number {
@@ -139,13 +158,25 @@ export function parseIsoDate(iso: string): GregorianDate {
 }
 
 export function jalaliToIso(jy: number, jm: number, jd: number): string {
-  const g = toGregorian(jy, jm, jd);
+  const safeMonth = Math.min(12, Math.max(1, jm));
+  const safeDay = Math.min(jalaaliMonthLength(jy, safeMonth), Math.max(1, jd));
+  const g = toGregorian(jy, safeMonth, safeDay);
   return toIsoDate(g.gy, g.gm, g.gd);
 }
 
 export function isoToJalali(iso: string): JalaliDate {
   const { gy, gm, gd } = parseIsoDate(iso);
   return toJalaali(gy, gm, gd);
+}
+
+export function isoToImperial(iso: string): ImperialDate {
+  const j = isoToJalali(iso);
+  return jalaliToImperial(j.jy, j.jm, j.jd);
+}
+
+export function imperialToIso(iy: number, im: number, id: number): string {
+  const j = imperialToJalali(iy, im, id);
+  return jalaliToIso(j.jy, j.jm, j.jd);
 }
 
 export function addDaysIso(iso: string, days: number): string {
@@ -245,6 +276,22 @@ export function formatJalaliShort(iso: string, lang: Language): string {
   return `${j.jd} ${JALALI_MONTHS_EN[j.jm - 1]}`;
 }
 
+export function formatImperialFull(iso: string, lang: Language): string {
+  const imp = isoToImperial(iso);
+  if (lang === 'fa') {
+    return `${localizeDigits(imp.id, 'fa')} ${JALALI_MONTHS_FA[imp.im - 1]} ${localizeDigits(imp.iy, 'fa')} شاهنشاهی`;
+  }
+  return `${imp.id} ${JALALI_MONTHS_EN[imp.im - 1]} ${imp.iy} Imperial`;
+}
+
+export function formatImperialCompact(iso: string, lang: Language): string {
+  const imp = isoToImperial(iso);
+  if (lang === 'fa') {
+    return `${localizeDigits(imp.id, 'fa')} ${JALALI_MONTHS_FA[imp.im - 1]} ${localizeDigits(imp.iy, 'fa')}`;
+  }
+  return `${imp.id} ${JALALI_MONTHS_EN[imp.im - 1]} ${imp.iy}`;
+}
+
 export function formatGregorianFull(iso: string, lang: Language): string {
   const { gy, gm, gd } = parseIsoDate(iso);
   if (lang === 'fa') {
@@ -282,6 +329,7 @@ export interface MonthCell {
   jalali: JalaliDate;
   gregorian: GregorianDate;
   hijri: HijriDate;
+  imperial: ImperialDate;
   isCurrentMonth: boolean;
   weekdayIndex: number; // 0 = Sat .. 6 = Fri
 }
@@ -304,12 +352,14 @@ export function buildJalaliMonthGrid(jy: number, jm: number, weekStartsOnSaturda
     const jalali = isoToJalali(iso);
     const gregorian = parseIsoDate(iso);
     const hijri = isoToHijri(iso);
+    const imperial = jalaliToImperial(jalali.jy, jalali.jm, jalali.jd);
     const weekdayIndex = getPersianWeekdayIndex(iso);
     cells.push({
       iso,
       jalali,
       gregorian,
       hijri,
+      imperial,
       isCurrentMonth: jalali.jy === jy && jalali.jm === jm,
       weekdayIndex,
     });
@@ -324,11 +374,13 @@ export function buildWeekDays(anchorIso: string, weekStartsOnSaturday = true): M
   const cells: MonthCell[] = [];
   for (let i = 0; i < 7; i += 1) {
     const iso = addDaysIso(startIso, i);
+    const jalali = isoToJalali(iso);
     cells.push({
       iso,
-      jalali: isoToJalali(iso),
+      jalali,
       gregorian: parseIsoDate(iso),
       hijri: isoToHijri(iso),
+      imperial: jalaliToImperial(jalali.jy, jalali.jm, jalali.jd),
       isCurrentMonth: true,
       weekdayIndex: getPersianWeekdayIndex(iso),
     });
@@ -394,4 +446,3 @@ export function hijriToIso(hy: number, hm: number, hd: number): string {
 
   return approxIso;
 }
-

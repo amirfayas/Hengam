@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AppSettings, CalendarEvent, DayRecord } from '../types/calendar';
-import { addDaysIso, formatJalaliFull, jalaliToIso } from '../utils/calendars';
+import { addDaysIso, formatJalaliFull, isLeapJalaaliYear, jalaliToIso } from '../utils/calendars';
 import { getHolidaysForDate } from '../data/holidays';
 import { localizeDigits, TRANSLATIONS } from '../i18n/translations';
 import { CloseIcon, SearchIcon } from './Icons';
@@ -61,13 +61,16 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
     // 3. Search Holidays across active Jalali year
     const startOfYearIso = jalaliToIso(viewYear, 1, 1);
-    for (let i = 0; i < 366; i += 1) {
+    const totalDaysInYear = isLeapJalaaliYear(viewYear) ? 366 : 365;
+    for (let i = 0; i < totalDaysInYear; i += 1) {
       const iso = addDaysIso(startOfYearIso, i);
       const hols = getHolidaysForDate(iso, settings.holidayOriginsEnabled);
       for (const h of hols) {
         if (
           h.titleFa.toLowerCase().includes(q) ||
-          h.titleEn.toLowerCase().includes(q)
+          h.titleEn.toLowerCase().includes(q) ||
+          (h.descriptionFa && h.descriptionFa.toLowerCase().includes(q)) ||
+          (h.descriptionEn && h.descriptionEn.toLowerCase().includes(q))
         ) {
           items.push({
             id: `hol-${h.id}-${iso}`,

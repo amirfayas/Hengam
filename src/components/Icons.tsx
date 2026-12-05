@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActiveThemeId, EventCategory, SportKind, WeatherCondition } from '../types/calendar';
+import { ActiveThemeId, EventCategory, EventSymbolKind, SportKind, WeatherCondition } from '../types/calendar';
 
 interface IconProps {
   className?: string;
@@ -11,6 +11,142 @@ export const HengamLogoMark: React.FC<IconProps> = ({ className = 'w-7 h-7' }) =
     <circle cx="20" cy="20" r="10.5" stroke="currentColor" strokeWidth="1.75" />
     <path d="M20 13.5V20L24.5 22.8" stroke="var(--accent-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     <circle cx="20" cy="7.2" r="1.4" fill="var(--accent-primary)" />
+  </svg>
+);
+
+export const HamburgerMorphIcon: React.FC<IconProps & { open?: boolean }> = ({
+  className = 'w-5 h-5',
+  open = false,
+}) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path
+      d={open ? 'M6 6L18 18' : 'M4 7H20'}
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      className="transition-all duration-300"
+    />
+    <path
+      d="M4 12H16"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      className={`transition-all duration-200 ${open ? 'opacity-0 translate-x-2' : 'opacity-100'}`}
+    />
+    <path
+      d={open ? 'M6 18L18 6' : 'M4 17H20'}
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      className="transition-all duration-300"
+    />
+  </svg>
+);
+
+export const SpinningGreenUpdateIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    className={`hengam-spin-green text-[#16A34A] dark:text-[#22C55E] ${className}`}
+    aria-hidden="true"
+  >
+    <path
+      d="M19.5 12A7.5 7.5 0 1 1 14.3 4.85"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+    />
+    <path
+      d="M14.5 2.4L17.8 5.1L14.2 7.5"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const ThemeSunMoonIcon: React.FC<IconProps & { isDark: boolean }> = ({
+  isDark,
+  className = 'w-4 h-4',
+}) => (
+  <span className={`relative inline-flex items-center justify-center transition-transform duration-300 ${isDark ? 'rotate-180' : 'rotate-0'}`}>
+    {isDark ? (
+      <svg viewBox="0 0 24 24" fill="none" className={`${className} text-amber-400`} aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2" stroke="currentColor" strokeWidth="1.8" />
+        <path
+          d="M12 2.75V4.75M12 19.25V21.25M4.75 12H2.75M21.25 12H19.25M5.46 5.46L6.88 6.88M17.12 17.12L18.54 18.54M18.54 5.46L17.12 6.88M6.88 17.12L5.46 18.54"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <path
+          d="M19.8 14.5A7.6 7.6 0 0 1 9.5 4.2A8 8 0 1 0 19.8 14.5Z"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    )}
+  </span>
+);
+
+export const ImperialCrownIcon: React.FC<IconProps> = ({ className = 'w-3.5 h-3.5' }) => (
+  <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M3.2 14.5L4.4 6.8L7.9 10L10 4.8L12.1 10L15.6 6.8L16.8 14.5H3.2Z"
+      stroke="currentColor"
+      strokeWidth="1.45"
+      strokeLinejoin="round"
+    />
+    <path d="M4.2 16.5H15.8" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" />
+  </svg>
+);
+
+export const TimeTravelIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+    <path
+      d="M4.2 12A7.8 7.8 0 1 1 6.6 17.6"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+    />
+    <path
+      d="M3.2 9.4V12.6H6.4"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M12 7.8V12L15 13.8"
+      stroke="var(--accent-primary)"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const BackupShieldIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+    <path
+      d="M12 3.2L18.8 6V11.4C18.8 15.8 15.8 19.3 12 20.8C8.2 19.3 5.2 15.8 5.2 11.4V6L12 3.2Z"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M9.2 12.1L11.1 14L15 9.9"
+      stroke="var(--accent-primary)"
+      strokeWidth="1.85"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 
@@ -182,7 +318,7 @@ export const ThemePaletteIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' })
 );
 
 export const SettingsGearIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" className={`${className} transition-transform duration-300 group-hover:rotate-45`} aria-hidden="true">
     <path
       d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
       stroke="currentColor"
@@ -239,8 +375,16 @@ export const ClockIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   </svg>
 );
 
-export const RefreshIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
-  <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+export const RefreshIcon: React.FC<IconProps & { spinning?: boolean }> = ({
+  className = 'w-4 h-4',
+  spinning = false,
+}) => (
+  <svg
+    viewBox="0 0 20 20"
+    fill="none"
+    className={`${className} ${spinning ? 'hengam-spin-green' : ''}`}
+    aria-hidden="true"
+  >
     <path d="M16.2 8.5A6.5 6.5 0 005.1 5.6L3.5 7.2M3.5 3.8V7.2H6.9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     <path d="M3.8 11.5A6.5 6.5 0 0014.9 14.4L16.5 12.8M16.5 16.2V12.8H13.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
@@ -373,7 +517,7 @@ export const SportBadgeIcon: React.FC<IconProps & { kind: SportKind }> = ({
   switch (kind) {
     case 'world-cup':
       return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
           <circle cx="12" cy="12" r="9" fill="#FFFFFF" stroke="#15803D" strokeWidth="1.7" />
           <polygon points="12,7.2 15.2,9.6 14,13.4 10,13.4 8.8,9.6" fill="#0F172A" />
           <path
@@ -386,7 +530,7 @@ export const SportBadgeIcon: React.FC<IconProps & { kind: SportKind }> = ({
       );
     case 'olympics':
       return (
-        <svg viewBox="0 0 28 16" fill="none" className={className} aria-hidden="true">
+        <svg viewBox="0 0 28 16" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
           <circle cx="6.2" cy="6.2" r="3.6" stroke="#0284C7" strokeWidth="1.5" />
           <circle cx="14" cy="6.2" r="3.6" stroke="currentColor" strokeWidth="1.5" />
           <circle cx="21.8" cy="6.2" r="3.6" stroke="#DC2626" strokeWidth="1.5" />
@@ -396,7 +540,7 @@ export const SportBadgeIcon: React.FC<IconProps & { kind: SportKind }> = ({
       );
     case 'winter-olympics':
       return (
-        <svg viewBox="0 0 28 18" fill="none" className={className} aria-hidden="true">
+        <svg viewBox="0 0 28 18" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
           <circle cx="6.2" cy="7.5" r="3.2" stroke="#0284C7" strokeWidth="1.4" />
           <circle cx="14" cy="7.5" r="3.2" stroke="#38BDF8" strokeWidth="1.4" />
           <circle cx="21.8" cy="7.5" r="3.2" stroke="#DC2626" strokeWidth="1.4" />
@@ -408,7 +552,7 @@ export const SportBadgeIcon: React.FC<IconProps & { kind: SportKind }> = ({
     case 'sports-day':
     default:
       return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
           <path
             d="M7 5H17V10A5 5 0 0 1 7 10V5Z"
             stroke="#D97706"
@@ -423,84 +567,140 @@ export const SportBadgeIcon: React.FC<IconProps & { kind: SportKind }> = ({
   }
 };
 
+export const DayEventSymbolIcon: React.FC<IconProps & { kind: EventSymbolKind }> = ({
+  kind,
+  className = 'w-4 h-4',
+}) => {
+  switch (kind) {
+    case 'world-cup':
+      return <SportBadgeIcon kind="world-cup" className={className} />;
+    case 'olympics':
+      return <SportBadgeIcon kind="olympics" className={className} />;
+    case 'winter-olympics':
+      return <SportBadgeIcon kind="winter-olympics" className={className} />;
+    case 'sports-day':
+      return <SportBadgeIcon kind="sports-day" className={className} />;
+    case 'christmas':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon hengam-symbol-alive ${className}`} aria-hidden="true">
+          <polygon points="10,2.5 4.8,9.8 15.2,9.8" fill="#15803D" />
+          <polygon points="10,6.5 3.6,14.5 16.4,14.5" fill="#166534" />
+          <rect x="8.7" y="14.5" width="2.6" height="3" rx="0.6" fill="#78350F" />
+          <circle cx="10" cy="2.5" r="1.4" fill="#FBBF24" />
+          <circle cx="8" cy="11.5" r="1" fill="#EF4444" />
+          <circle cx="12.2" cy="12.5" r="1" fill="#38BDF8" />
+        </svg>
+      );
+    case 'halloween':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+          <rect x="9.1" y="3" width="1.8" height="2.8" rx="0.8" fill="#15803D" />
+          <ellipse cx="10" cy="11.5" rx="6.2" ry="5" fill="#EA580C" />
+          <ellipse cx="10" cy="11.5" rx="3.4" ry="5" fill="#F97316" />
+          <circle cx="7.8" cy="10.4" r="0.9" fill="#FEF08A" />
+          <circle cx="12.2" cy="10.4" r="0.9" fill="#FEF08A" />
+          <path d="M7.5 13.2Q10 15 12.5 13.2" stroke="#FEF08A" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'nowruz':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon hengam-symbol-alive ${className}`} aria-hidden="true">
+          <circle cx="10" cy="5.5" r="2.4" fill="#F472B6" />
+          <circle cx="14.2" cy="8.5" r="2.4" fill="#FBCFE8" />
+          <circle cx="12.6" cy="13.5" r="2.4" fill="#F472B6" />
+          <circle cx="7.4" cy="13.5" r="2.4" fill="#FBCFE8" />
+          <circle cx="5.8" cy="8.5" r="2.4" fill="#F472B6" />
+          <circle cx="10" cy="10" r="1.9" fill="#F59E0B" />
+        </svg>
+      );
+    case 'yalda':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+          <path d="M7.8 5.2L9 3L10 4.4L11 3L12.2 5.2Z" fill="#E11D48" />
+          <circle cx="10" cy="11.2" r="5.5" fill="#BE123C" />
+          <circle cx="8.4" cy="10.2" r="0.95" fill="#FECDD3" />
+          <circle cx="11.5" cy="12" r="0.95" fill="#FECDD3" />
+        </svg>
+      );
+    case 'fire':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon hengam-symbol-alive ${className}`} aria-hidden="true">
+          <path d="M10 2.6C13.8 7 14 12.2 10 16.6C6 12.2 6.2 7 10 2.6Z" fill="#F97316" />
+          <path d="M10 8.2C11.8 10.6 11.9 13.4 10 15.6C8.1 13.4 8.2 10.6 10 8.2Z" fill="#FDE047" />
+        </svg>
+      );
+    case 'love':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+          <path d="M10 16C10 16 4 12 4 7.7A3.4 3.4 0 0 1 10 5.8A3.4 3.4 0 0 1 16 7.7C16 12 10 16 10 16Z" fill="#EC4899" />
+        </svg>
+      );
+    case 'great-figure':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+          <rect x="4" y="4.2" width="11.5" height="12" rx="2" fill="#FEF3C7" stroke="#B45309" strokeWidth="1.35" />
+          <path d="M6.8 8H12.8M6.8 11H11.2M13.5 12.2L16.5 9.2" stroke="#B45309" strokeWidth="1.35" strokeLinecap="round" />
+        </svg>
+      );
+    case 'eid':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+          <path d="M12.5 4.4A5.4 5.4 0 1 0 15.2 13.6A4.2 4.2 0 1 1 12.5 4.4Z" fill="#F59E0B" />
+          <circle cx="13.5" cy="7" r="1.2" fill="#10B981" />
+        </svg>
+      );
+    case 'mourning':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+          <path d="M10 3.6C11.4 5.6 11.2 7.2 10 8C8.8 7.2 8.6 5.6 10 3.6Z" fill="#FBBF24" />
+          <rect x="8.1" y="9" width="3.8" height="7.5" rx="1" fill="currentColor" fillOpacity="0.6" />
+        </svg>
+      );
+    case 'reminder':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+          <path d="M6.2 8.6A3.8 3.8 0 0113.8 8.6C13.8 11.4 15 12.6 15 12.6H5C5 12.6 6.2 11.4 6.2 8.6Z" fill="#0284C7" fillOpacity="0.2" stroke="#0284C7" strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M8.6 14.3C8.9 15 9.4 15.3 10 15.3C10.6 15.3 11.1 15 11.4 14.3" stroke="#0284C7" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'holiday':
+    default:
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+          <path d="M10 3.2L11.9 7.3L16.4 7.9L13.1 11L13.9 15.5L10 13.4L6.1 15.5L6.9 11L3.6 7.9L8.1 7.3L10 3.2Z" fill="#DC2626" fillOpacity="0.88" />
+        </svg>
+      );
+  }
+};
+
 export const ThemeEmblemIcon: React.FC<IconProps & { theme: ActiveThemeId }> = ({
   theme,
   className = 'w-4 h-4',
 }) => {
   switch (theme) {
     case 'holiday-season':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <ellipse cx="9" cy="14" rx="5" ry="2.6" fill="#15803D" transform="rotate(-28 9 14)" />
-          <ellipse cx="15" cy="14" rx="5" ry="2.6" fill="#16A34A" transform="rotate(28 15 14)" />
-          <circle cx="12" cy="11" r="2.2" fill="#DC2626" />
-          <circle cx="9.6" cy="13.3" r="1.8" fill="#EF4444" />
-          <circle cx="14.4" cy="13.3" r="1.8" fill="#EF4444" />
-          <path d="M12 3V6.5M10.2 4.8H13.8" stroke="#38BDF8" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-      );
+      return <DayEventSymbolIcon kind="christmas" className={className} />;
     case 'yalda':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <path d="M9 6L10.5 3.5L12 5L13.5 3.5L15 6Z" fill="#E11D48" />
-          <circle cx="12" cy="13.5" r="7" fill="#BE123C" />
-          <circle cx="10" cy="12" r="1.1" fill="#FECDD3" />
-          <circle cx="13.8" cy="14.5" r="1.1" fill="#FECDD3" />
-        </svg>
-      );
+      return <DayEventSymbolIcon kind="yalda" className={className} />;
     case 'nowruz':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <circle cx="12" cy="7" r="3" fill="#F9A8D4" />
-          <circle cx="16.8" cy="10.5" r="3" fill="#FBCFE8" />
-          <circle cx="15" cy="16" r="3" fill="#F9A8D4" />
-          <circle cx="9" cy="16" r="3" fill="#FBCFE8" />
-          <circle cx="7.2" cy="10.5" r="3" fill="#F9A8D4" />
-          <circle cx="12" cy="12" r="2.2" fill="#F59E0B" />
-        </svg>
-      );
+      return <DayEventSymbolIcon kind="nowruz" className={className} />;
     case 'chaharshanbe-suri':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <path d="M12 3C16.5 8.5 17 14.5 12 19.5C7 14.5 7.5 8.5 12 3Z" fill="#F97316" />
-          <path d="M12 9.5C14.2 12.5 14.4 16 12 18.5C9.6 16 9.8 12.5 12 9.5Z" fill="#FDE047" />
-        </svg>
-      );
+      return <DayEventSymbolIcon kind="fire" className={className} />;
     case 'eid-celebration':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <path d="M15.5 5.5A6.8 6.8 0 1 0 18.5 16.5A5.3 5.3 0 1 1 15.5 5.5Z" fill="#F59E0B" />
-          <circle cx="16.5" cy="8.5" r="1.5" fill="#10B981" />
-        </svg>
-      );
+      return <DayEventSymbolIcon kind="eid" className={className} />;
     case 'love-day':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <path d="M12 19.5C12 19.5 4.5 14.5 4.5 9.2A4.2 4.2 0 0 1 12 6.8A4.2 4.2 0 0 1 19.5 9.2C19.5 14.5 12 19.5 12 19.5Z" fill="#EC4899" />
-        </svg>
-      );
+      return <DayEventSymbolIcon kind="love" className={className} />;
     case 'autumn-fest':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <rect x="11" y="4" width="2" height="3.5" rx="1" fill="#15803D" />
-          <ellipse cx="12" cy="13.5" rx="7.5" ry="5.8" fill="#EA580C" />
-          <ellipse cx="12" cy="13.5" rx="4" ry="5.8" fill="#F97316" />
-        </svg>
-      );
+      return <DayEventSymbolIcon kind="halloween" className={className} />;
     case 'iran-celebration':
       return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
           <circle cx="12" cy="12" r="5" fill="#F59E0B" />
           <path d="M12 3V5M12 19V21M3 12H5M19 12H21" stroke="#2563EB" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
     case 'mourning-ashura':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <path d="M12 4.5C13.8 7 13.6 9 12 10C10.4 9 10.2 7 12 4.5Z" fill="#FBBF24" />
-          <rect x="9.5" y="11" width="5" height="9" rx="1.2" fill="#E2E8F0" />
-        </svg>
-      );
+      return <DayEventSymbolIcon kind="mourning" className={className} />;
     case 'world-cup':
       return <SportBadgeIcon kind="world-cup" className={className} />;
     case 'olympics':

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const {
@@ -6,9 +6,11 @@ const {
   checkAndStageUpdate,
   schedulePortableSwapOnExit,
 } = require('./updater.cjs');
+const { THEME_ICON_PALETTES, generateThemeIconPngBuffer } = require('./iconAdapter.cjs');
 
 let mainWindow = null;
 let stagedUpdateInfo = null;
+let swapScheduled = false;
 
 function getLocalShellVersion() {
   try {
@@ -44,6 +46,14 @@ function getStateFilePath() {
   return path.join(getPortableDataDir(), 'hengam-state.json');
 }
 
+function getPortableBackupsDir() {
+  const dir = path.join(getPortableDataDir(), 'backups');
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  return dir;
+}
+
 function resolveBootEntry() {
   const builtinIndex = path.join(__dirname, '..', 'dist', 'index.html');
   const localShellVersion = getLocalShellVersion();
@@ -67,7 +77,6 @@ function resolveBootEntry() {
           builtinIndex,
         };
       }
-      // Stale override (e.g. full .exe already upgraded past override) -> clean up
       fs.rmSync(overrideDir, { recursive: true, force: true });
     }
   } catch {
@@ -89,14 +98,14 @@ function createWindow() {
   activeVersion = boot.effectiveVersion;
 
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 840,
-    minWidth: 420,
+    width: 1320,
+    height: 860,
+    minWidth: 380,
     minHeight: 580,
     title: 'هنگام | Hengam',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
-    backgroundColor: '#F8F9FB',
+    backgroundColor: '#FAF7F1',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -108,7 +117,6 @@ function createWindow() {
     query: { hengamVersion: boot.effectiveVersion },
   });
 
-  // Safety fallback if an overridden bundle ever fails to load
   if (boot.isOverride) {
     mainWindow.webContents.once('did-fail-load', () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
@@ -159,6 +167,85 @@ if (!gotLock) {
       }
     });
 
+    ipcMain.on('hengam:save-backup', (_event, snapshot) => {
+      try {
+        if (!snapshot || !snapshot.id) return;
+        const backupsDir = getPortableBackupsDir();
+        const safeId = String(snapshot.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const filePath = path.join(backupsDir, `${safeId}.json`);
+        fs.writeFileSync(filePath, JSON.stringify(snapshot, null, 2), 'utf8');
+
+        const files = fs
+          .readdirSync(backupsDir)
+          .filter((name) => name.endsWith('.json'))
+          .map((name) => ({
+            name,
+            mtime: fs.statSync(path.join(backupsDir, name)).mtimeMs,
+          }))
+          .sort((a, b) => b.mtime - a.mtime);
+
+        if (files.length > 12) {
+          for (const old of files.slice(12)) {
+            if (!old.name.startsWith('pre-restore')) {
+              fs.rmSync(path.join(backupsDir, old.name), { force: true });
+            }
+          }
+        }
+      } catch {
+        // ignore backup write errors
+      }
+    });
+
+    ipcMain.handle('hengam:list-backups', () => {
+      try {
+        const backupsDir = getPortableBackupsDir();
+        const files = fs.readdirSync(backupsDir).filter((name) => name.endsWith('.json'));
+        const list = [];
+        for (const name of files) {
+          try {
+            const parsed = JSON.parse(fs.readFileSync(path.join(backupsDir, name), 'utf8'));
+            list.push(parsed);
+          } catch {
+            // skip malformed file
+          }
+        }
+        return list;
+      } catch {
+        return [];
+      }
+    });
+
+    ipcMain.on('hengam:delete-backup', (_event, id) => {
+      try {
+        if (!id) return;
+        const backupsDir = getPortableBackupsDir();
+        const safeId = String(id).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const filePath = path.join(backupsDir, `${safeId}.json`);
+        if (fs.existsSync(filePath)) {
+          fs.rmSync(filePath, { force: true });
+        }
+      } catch {
+        // ignore
+      }
+    });
+
+    ipcMain.on('hengam:set-theme-icon', (_event, { themeId, enabled }) => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      try {
+        if (!enabled || !(themeId in THEME_ICON_PALETTES)) {
+          mainWindow.setIcon(path.join(__dirname, 'icon.png'));
+          return;
+        }
+        const pngBuf = generateThemeIconPngBuffer(themeId, 64);
+        const img = nativeImage.createFromBuffer(pngBuf);
+        if (!img.isEmpty()) {
+          mainWindow.setIcon(img);
+        }
+      } catch {
+        // Ignore icon errors silently
+      }
+    });
+
     ipcMain.handle('hengam:check-update', async (_event, repo) => {
       const localShellVersion = getLocalShellVersion();
       const dataDir = getPortableDataDir();
@@ -195,6 +282,22 @@ if (!gotLock) {
       };
     });
 
+    ipcMain.handle('hengam:restart-app', () => {
+      if (stagedUpdateInfo && stagedUpdateInfo.stagedPath && !swapScheduled) {
+        swapScheduled = true;
+        schedulePortableSwapOnExit(stagedUpdateInfo.stagedPath, true);
+        app.quit();
+        return;
+      }
+      const portableExe = process.env.PORTABLE_EXECUTABLE_FILE;
+      if (portableExe && fs.existsSync(portableExe)) {
+        app.relaunch({ execPath: portableExe });
+      } else {
+        app.relaunch();
+      }
+      app.exit(0);
+    });
+
     ipcMain.on('hengam:native-notify', (_event, { title, body }) => {
       if (Notification.isSupported()) {
         new Notification({ title, body, silent: true }).show();
@@ -203,8 +306,9 @@ if (!gotLock) {
   });
 
   app.on('will-quit', () => {
-    if (stagedUpdateInfo && stagedUpdateInfo.stagedPath) {
-      schedulePortableSwapOnExit(stagedUpdateInfo.stagedPath);
+    if (stagedUpdateInfo && stagedUpdateInfo.stagedPath && !swapScheduled) {
+      swapScheduled = true;
+      schedulePortableSwapOnExit(stagedUpdateInfo.stagedPath, false);
     }
   });
 
