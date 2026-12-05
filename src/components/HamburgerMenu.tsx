@@ -8,6 +8,7 @@ import {
 } from '../types/calendar';
 import { DYNAMIC_THEME_CATALOG } from '../utils/themes';
 import { getEffectiveAppVersion, UpdateCheckResult } from '../services/updater';
+import { formatJalaliFull } from '../utils/calendars';
 import { localizeDigits, TRANSLATIONS } from '../i18n/translations';
 import {
   BackupShieldIcon,
@@ -15,32 +16,31 @@ import {
   CalendarDayIcon,
   CalendarMonthIcon,
   CalendarWeekIcon,
-  CheckIcon,
+  ChevronIcon,
   CloseIcon,
   ConverterArrowsIcon,
+  HengamLogoMark,
   MoonFocusIcon,
   RefreshIcon,
   SearchIcon,
-  SettingsGearIcon,
   ThemeEmblemIcon,
-  ThemePaletteIcon,
   TimeTravelIcon,
   VolumeIcon,
 } from './Icons';
 
 interface HamburgerMenuProps {
   open: boolean;
+  todayIso: string;
   viewMode: CalendarViewMode;
   settings: AppSettings;
   activeTheme: ActiveThemeId;
-  detectedDynamic: DynamicThemeId | null;
+  blendedTheme: DynamicThemeId | null;
   onClose: () => void;
   onSelectViewMode: (mode: CalendarViewMode) => void;
   onOpenConverter: () => void;
   onOpenTimeTravel: () => void;
   onOpenSearch: () => void;
-  onOpenSettings: (initialTab?: string) => void;
-  onOpenAbout: () => void;
+  onOpenBackup: () => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onTestHolidayNotification: () => void;
   onCheckUpdates: () => Promise<UpdateCheckResult>;
@@ -49,17 +49,17 @@ interface HamburgerMenuProps {
 
 export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
   open,
+  todayIso,
   viewMode,
   settings,
   activeTheme,
-  detectedDynamic,
+  blendedTheme,
   onClose,
   onSelectViewMode,
   onOpenConverter,
   onOpenTimeTravel,
   onOpenSearch,
-  onOpenSettings,
-  onOpenAbout,
+  onOpenBackup,
   onUpdateSettings,
   onTestHolidayNotification,
   onCheckUpdates,
@@ -93,11 +93,12 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
 
   const quickThemes: DynamicThemeId[] = [
     'holiday-season',
-    'nowruz',
+    'new-year',
     'yalda',
+    'nowruz',
+    'love-day',
     'autumn-fest',
     'world-cup',
-    'olympics',
     'winter-olympics',
   ];
 
@@ -111,9 +112,12 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
     { key: 'personalEvents', label: t.originPersonalEvents },
   ];
 
+  const isDynamicActive = activeTheme in DYNAMIC_THEME_CATALOG;
+  const todayFormatted = formatJalaliFull(todayIso, lang);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex bg-black/40 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex bg-black/35 backdrop-blur-[3px]"
       onClick={onClose}
     >
       <aside
@@ -121,29 +125,69 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
         aria-modal="true"
         aria-label={t.menuTitle}
         onClick={(e) => e.stopPropagation()}
-        className="hengam-themed-panel flex h-full w-[88vw] max-w-[356px] flex-col border-e border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-2xl"
+        className="hengam-drawer-enter relative flex h-full w-[88vw] max-w-[364px] flex-col overflow-hidden border-e border-[var(--border-hairline)] bg-[var(--paper-card-bg)] shadow-2xl"
       >
-        {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3.5">
-          <span className="text-sm font-bold text-[var(--text-primary)]">{t.menuTitle}</span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t.close}
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-          >
-            <CloseIcon className="w-4 h-4" />
-          </button>
-        </div>
+        {/* Subtle Paper Grain Layer */}
+        <div className="hengam-paper-grain pointer-events-none absolute inset-0 z-0 opacity-60" />
 
-        {/* Scrollable Menu Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 text-xs">
-          {/* 1. Calendar Views */}
+        {/* Reimagined Editorial Masthead Header */}
+        <header className="relative z-10 overflow-hidden bg-[var(--bg-subtle)]/65 px-5 pt-4 pb-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-surface)] shadow-sm ring-1 ring-[var(--border-hairline)]">
+                <HengamLogoMark className="w-5 h-5 text-[var(--accent-primary)]" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold tracking-tight text-[var(--text-primary)] truncate">
+                  {t.appName}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] truncate tabular-nums">
+                  {todayFormatted}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t.close}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+            >
+              <CloseIcon className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Subtle Living Atmosphere Strip (Purely Informational, Blended Automatically) */}
+          {isDynamicActive && (
+            <div className="mt-3 flex items-center gap-2 border-t border-[var(--border-hairline)] pt-2.5 text-[11px] font-medium text-[var(--text-primary)]">
+              <span className="inline-flex items-center gap-1 shrink-0">
+                <ThemeEmblemIcon theme={activeTheme} className="w-3.5 h-3.5" />
+                {blendedTheme && (
+                  <>
+                    <span className="text-[var(--text-muted)] text-[10px]">×</span>
+                    <ThemeEmblemIcon theme={blendedTheme} className="w-3.5 h-3.5" />
+                  </>
+                )}
+              </span>
+              <span className="truncate">
+                {t.dynamicThemeNames[activeTheme as DynamicThemeId]}
+                {blendedTheme ? ` × ${t.dynamicThemeNames[blendedTheme]}` : ''}
+              </span>
+            </div>
+          )}
+
+          {/* Perforated Ledger Hairline */}
+          <div aria-hidden="true" className="hengam-perforation-line mt-3 h-1 w-full opacity-55" />
+        </header>
+
+        {/* Scrollable Editorial Folio Body */}
+        <div className="relative z-10 flex-1 overflow-y-auto px-5 py-4 space-y-6 text-xs">
+          {/* 1. Segmented View Switch */}
           <section className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {t.viewsSectionTitle}
             </div>
-            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--bg-subtle)] p-1">
               {(
                 [
                   { mode: 'month', label: t.monthView, icon: CalendarMonthIcon },
@@ -158,9 +202,9 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
                     onSelectViewMode(mode);
                     onClose();
                   }}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all ${
                     viewMode === mode
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                      ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] shadow-sm'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -171,218 +215,138 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
             </div>
           </section>
 
-          {/* 2. Tools & Smart Utilities */}
-          <section className="space-y-1.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          {/* 2. Craftsman Utility Rail (Clean Hairline Rows, Zero Card-Inside-Card Boxes) */}
+          <section className="space-y-1">
+            <div className="pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {t.toolsSectionTitle}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                onOpenConverter();
-                onClose();
-              }}
-              className="flex w-full items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-3 py-2.5 text-start font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
-            >
-              <span className="flex items-center gap-2">
-                <ConverterArrowsIcon className="w-4 h-4 text-[var(--accent-primary)]" />
-                <span>{t.dateConverter}</span>
-              </span>
-              <span className="text-[10px] text-[var(--text-muted)]">4-Cal</span>
-            </button>
+            <div className="divide-y divide-[var(--border-hairline)]">
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenConverter();
+                  onClose();
+                }}
+                className="group flex w-full items-center justify-between py-2.5 px-1.5 -mx-1.5 rounded-lg text-start transition-colors hover:bg-[var(--bg-subtle)]/70"
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <ConverterArrowsIcon className="w-4 h-4 shrink-0 text-[var(--accent-primary)] transition-transform duration-200 group-hover:scale-110" />
+                  <span className="font-medium text-[var(--text-primary)] truncate">
+                    {t.dateConverter}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1.5 text-[10.5px] font-mono-tabular text-[var(--text-muted)] shrink-0">
+                  <span>4-Cal</span>
+                  <ChevronIcon direction={lang === 'fa' ? 'left' : 'right'} className="w-3 h-3 opacity-60" />
+                </span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                onOpenTimeTravel();
-                onClose();
-              }}
-              className="flex w-full items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-3 py-2.5 text-start font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
-            >
-              <span className="flex items-center gap-2">
-                <TimeTravelIcon className="w-4 h-4 text-[var(--accent-primary)]" />
-                <span>{t.timeTravelTitle}</span>
-              </span>
-              <span className="text-[10px] text-[var(--text-muted)]">
-                {lang === 'fa' ? 'اسنپ‌شات' : 'Snapshot'}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenTimeTravel();
+                  onClose();
+                }}
+                className="group flex w-full items-center justify-between py-2.5 px-1.5 -mx-1.5 rounded-lg text-start transition-colors hover:bg-[var(--bg-subtle)]/70"
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <TimeTravelIcon className="w-4 h-4 shrink-0 text-[var(--accent-primary)] transition-transform duration-200 group-hover:scale-110" />
+                  <span className="font-medium text-[var(--text-primary)] truncate">
+                    {t.timeTravelTitle}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1.5 text-[10.5px] text-[var(--text-muted)] shrink-0">
+                  <span>{lang === 'fa' ? 'اسنپ‌شات' : 'Snapshot'}</span>
+                  <ChevronIcon direction={lang === 'fa' ? 'left' : 'right'} className="w-3 h-3 opacity-60" />
+                </span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                onOpenSearch();
-                onClose();
-              }}
-              className="flex w-full items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-3 py-2.5 text-start font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
-            >
-              <span className="flex items-center gap-2">
-                <SearchIcon className="w-4 h-4 text-[var(--accent-primary)]" />
-                <span>{t.searchTitle}</span>
-              </span>
-              <kbd className="rounded border border-[var(--border-hairline)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
-                Ctrl+K
-              </kbd>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenSearch();
+                  onClose();
+                }}
+                className="group flex w-full items-center justify-between py-2.5 px-1.5 -mx-1.5 rounded-lg text-start transition-colors hover:bg-[var(--bg-subtle)]/70"
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <SearchIcon className="w-4 h-4 shrink-0 text-[var(--accent-primary)] transition-transform duration-200 group-hover:scale-110" />
+                  <span className="font-medium text-[var(--text-primary)] truncate">
+                    {t.searchTitle}
+                  </span>
+                </span>
+                <span className="font-mono-tabular text-[10.5px] text-[var(--text-muted)] shrink-0">
+                  Ctrl+K
+                </span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                onOpenSettings('backup');
-                onClose();
-              }}
-              className="flex w-full items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-3 py-2.5 text-start font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
-            >
-              <span className="flex items-center gap-2">
-                <BackupShieldIcon className="w-4 h-4 text-[var(--accent-primary)]" />
-                <span className="truncate">{t.backupTitle}</span>
-              </span>
-              <span className="text-[10px] text-[var(--text-muted)]">JSON</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenBackup();
+                  onClose();
+                }}
+                className="group flex w-full items-center justify-between py-2.5 px-1.5 -mx-1.5 rounded-lg text-start transition-colors hover:bg-[var(--bg-subtle)]/70"
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <BackupShieldIcon className="w-4 h-4 shrink-0 text-[var(--accent-primary)] transition-transform duration-200 group-hover:scale-110" />
+                  <span className="font-medium text-[var(--text-primary)] truncate">
+                    {t.backupTitle}
+                  </span>
+                </span>
+                <ChevronIcon direction={lang === 'fa' ? 'left' : 'right'} className="w-3 h-3 text-[var(--text-muted)] opacity-60 shrink-0" />
+              </button>
 
-            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  onTestHolidayNotification();
+                  onClose();
+                }}
+                className="group flex w-full items-center justify-between py-2.5 px-1.5 -mx-1.5 rounded-lg text-start transition-colors hover:bg-[var(--bg-subtle)]/70"
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <BellIcon className="w-4 h-4 shrink-0 text-[var(--accent-primary)] transition-transform duration-200 group-hover:scale-110" />
+                  <span className="font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] truncate">
+                    {t.testHolidayNotification}
+                  </span>
+                </span>
+              </button>
+            </div>
+          </section>
+
+          {/* 3. Tactile Mode & Atmosphere Controls */}
+          <section className="space-y-3 border-t border-[var(--border-hairline)] pt-4">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => onUpdateSettings({ focusMode: !settings.focusMode })}
-                className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 font-medium transition-colors ${
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 px-2.5 text-xs font-medium transition-colors ${
                   settings.focusMode
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                    : 'border-[var(--border-hairline)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent-primary)] font-semibold'
+                    : 'bg-[var(--bg-subtle)]/80 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <MoonFocusIcon className="w-3.5 h-3.5" />
-                <span>{settings.focusMode ? t.focusModeActive : t.focusMode}</span>
+                <span className="truncate">{settings.focusMode ? t.focusModeActive : t.focusMode}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
-                className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 font-medium transition-colors ${
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 px-2.5 text-xs font-medium transition-colors ${
                   settings.soundEnabled
-                    ? 'border-[var(--accent-primary)]/40 bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                    : 'border-[var(--border-hairline)] text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]'
+                    ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                    : 'bg-[var(--bg-subtle)]/50 text-[var(--text-muted)]'
                 }`}
               >
-                <VolumeIcon muted={!settings.soundEnabled} className="w-3.5 h-3.5" />
-                <span>{lang === 'fa' ? 'صدای لمسی' : 'Sounds'}</span>
+                <VolumeIcon muted={!settings.soundEnabled} className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                <span className="truncate">{lang === 'fa' ? 'صدای لمسی' : 'Sounds'}</span>
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                onTestHolidayNotification();
-                onClose();
-              }}
-              className="flex w-full items-center gap-2 rounded-xl border border-[var(--border-hairline)] px-3 py-2 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-            >
-              <BellIcon className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-              <span>{t.testHolidayNotification}</span>
-            </button>
-          </section>
-
-          {/* 3. Event Layers */}
-          <section className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-              {t.eventLayersTitle}
-            </div>
-            <div className="space-y-1.5">
-              {originsList.map((item) => {
-                const checked = settings.holidayOriginsEnabled[item.key] !== false;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() =>
-                      onUpdateSettings({
-                        holidayOriginsEnabled: {
-                          ...settings.holidayOriginsEnabled,
-                          [item.key]: !checked,
-                        },
-                      })
-                    }
-                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-start transition-colors hover:bg-[var(--bg-subtle)]"
-                  >
-                    <span className="text-[var(--text-primary)]">{item.label}</span>
-                    <span
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                        checked
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
-                          : 'border-[var(--border-strong)] bg-transparent'
-                      }`}
-                    >
-                      {checked && <CheckIcon className="w-2.5 h-2.5" />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* 4. Live Themes & Animation Intensity */}
-          <section className="space-y-2.5 border-t border-[var(--border-hairline)] pt-4">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                <ThemePaletteIcon className="w-3.5 h-3.5" />
-                <span>{t.liveThemesTitle}</span>
-              </span>
-              {settings.dynamicThemeOverride && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateSettings({
-                      dynamicThemeOverride: null,
-                      dynamicThemeOverrideDate: null,
-                      dynamicThemesEnabled: true,
-                    })
-                  }
-                  className="text-[11px] font-medium text-[var(--accent-primary)] hover:underline"
-                >
-                  {t.returnToAutoTheme}
-                </button>
-              )}
-            </div>
-
-            {detectedDynamic && (
-              <div className="rounded-lg bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11px] text-[var(--text-primary)]">
-                {t.dynamicThemeActive}:{' '}
-                <strong>
-                  {lang === 'fa'
-                    ? DYNAMIC_THEME_CATALOG[detectedDynamic].titleFa
-                    : DYNAMIC_THEME_CATALOG[detectedDynamic].titleEn}
-                </strong>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-1.5">
-              {quickThemes.map((id) => {
-                const meta = DYNAMIC_THEME_CATALOG[id];
-                const isSelected = activeTheme === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() =>
-                      onUpdateSettings({
-                        dynamicThemeOverride: isSelected ? null : id,
-                        dynamicThemeOverrideDate: null,
-                      })
-                    }
-                    className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-start text-[11px] transition-colors ${
-                      isSelected
-                        ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] font-semibold text-[var(--text-primary)]'
-                        : 'border-[var(--border-hairline)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
-                    }`}
-                  >
-                    <ThemeEmblemIcon theme={id} className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{lang === 'fa' ? meta.titleFa : meta.titleEn}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] text-[var(--text-secondary)]">
                 {t.animationIntensityLabel}
               </span>
@@ -391,7 +355,7 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
                 onChange={(e) =>
                   onUpdateSettings({ animationIntensity: e.target.value as AnimationIntensity })
                 }
-                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-primary)] focus:outline-none"
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] focus:outline-none"
               >
                 <option value="full">{t.animationIntensities.full}</option>
                 <option value="subtle">{t.animationIntensities.subtle}</option>
@@ -400,41 +364,102 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
             </div>
           </section>
 
-          {/* 5. Open Full Settings & About */}
-          <section className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
-            <button
-              type="button"
-              onClick={() => {
-                onOpenSettings('general');
-                onClose();
-              }}
-              className="group flex w-full items-center justify-between rounded-xl bg-[var(--bg-subtle)] px-3.5 py-2.5 font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]"
-            >
-              <span className="flex items-center gap-2">
-                <SettingsGearIcon className="w-4 h-4 text-[var(--accent-primary)]" />
-                <span>{t.settings}</span>
-              </span>
-              <span className="text-[11px] text-[var(--text-muted)]">
-                {lang === 'fa' ? '۸ بخش' : '8 Sections'}
-              </span>
-            </button>
+          {/* 4. Event Layers with Animated Sliding Switches */}
+          <section className="space-y-1 border-t border-[var(--border-hairline)] pt-4">
+            <div className="pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              {t.eventLayersTitle}
+            </div>
+            <div className="divide-y divide-[var(--border-hairline)]/60">
+              {originsList.map((item) => {
+                const checked = settings.holidayOriginsEnabled[item.key] !== false;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="switch"
+                    aria-checked={checked}
+                    onClick={() =>
+                      onUpdateSettings({
+                        holidayOriginsEnabled: {
+                          ...settings.holidayOriginsEnabled,
+                          [item.key]: !checked,
+                        },
+                      })
+                    }
+                    className="flex w-full items-center justify-between gap-3 py-2 text-start transition-colors hover:text-[var(--text-primary)]"
+                  >
+                    <span className={checked ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-muted)]'}>
+                      {item.label}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200 ${
+                        checked ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-strong)]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3 w-3 rounded-full bg-[var(--bg-surface)] shadow-sm transition-transform duration-200 ${
+                          checked
+                            ? lang === 'fa'
+                              ? '-translate-x-3.5'
+                              : 'translate-x-3.5'
+                            : lang === 'fa'
+                            ? '-translate-x-0.5'
+                            : 'translate-x-0.5'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-            <button
-              type="button"
-              onClick={() => {
-                onOpenAbout();
-                onClose();
-              }}
-              className="flex w-full items-center justify-between rounded-xl border border-[var(--border-hairline)] px-3.5 py-2 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-            >
-              <span>{t.about}</span>
-              <span className="text-[10px] text-[var(--text-muted)]">{t.portableReady}</span>
-            </button>
+          {/* 5. Quick Theme Palette Strip (Silent Click-to-Preview) */}
+          <section className="space-y-2.5 border-t border-[var(--border-hairline)] pt-4 pb-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                {t.liveThemesTitle}
+              </span>
+              <span className="text-[10px] text-[var(--text-muted)]">
+                {lang === 'fa' ? 'خودکار هوشمند' : 'Smart Auto'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-1.5">
+              {quickThemes.map((id) => {
+                const meta = DYNAMIC_THEME_CATALOG[id];
+                const isSelected = activeTheme === id || blendedTheme === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    title={lang === 'fa' ? meta.titleFa : meta.titleEn}
+                    onClick={() =>
+                      onUpdateSettings({
+                        dynamicThemeOverride: settings.dynamicThemeOverride === id ? null : id,
+                        dynamicThemeOverrideDate: null,
+                      })
+                    }
+                    className={`flex flex-col items-center gap-1 rounded-xl py-2 px-1 text-center transition-all ${
+                      isSelected
+                        ? 'bg-[var(--accent-soft)] text-[var(--text-primary)] ring-1 ring-[var(--accent-primary)]/40'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                    }`}
+                  >
+                    <ThemeEmblemIcon theme={id} className="w-4 h-4 shrink-0" />
+                    <span className="w-full truncate text-[9.5px] font-medium">
+                      {lang === 'fa' ? meta.titleFa.split(' و ')[0] : meta.titleEn.split(' ')[0]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </section>
         </div>
 
         {/* Strict Hamburger Menu Footer: (1) Check for New Version, (2) Current Version, (3) Creator Credit */}
-        <footer className="mt-auto space-y-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/65 px-4 py-3.5 text-xs">
+        <footer className="relative z-10 mt-auto space-y-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 px-5 py-3.5 text-xs">
           <button
             type="button"
             disabled={checking}

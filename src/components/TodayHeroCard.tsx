@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ActiveThemeId, AppSettings, CalendarEvent, CustomOccasion, DayRecord, WeatherData } from '../types/calendar';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActiveThemeId, AppSettings, CalendarEvent, CustomOccasion, DayRecord, DynamicThemeId, WeatherData } from '../types/calendar';
 import {
   formatGregorianFull,
   formatHijriFull,
@@ -40,17 +40,31 @@ interface TodayHeroCardProps {
   formattedClock: string;
   settings: AppSettings;
   activeTheme?: ActiveThemeId;
+  blendedTheme?: DynamicThemeId | null;
   onSelectToday: () => void;
   onAddEventForToday: () => void;
 }
 
-const HeroCornerAccent: React.FC<{ activeTheme?: ActiveThemeId }> = ({ activeTheme }) => {
+export const HeroCornerAccent: React.FC<{
+  activeTheme?: ActiveThemeId;
+  compact?: boolean;
+}> = ({ activeTheme, compact = false }) => {
   if (!activeTheme || !(activeTheme in DYNAMIC_THEME_CATALOG)) return null;
 
+  const sizeWrapClass = compact ? 'scale-75 origin-center' : '';
+
   switch (activeTheme) {
+    case 'new-year':
+      return (
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" className={`opacity-85 ${sizeWrapClass}`}>
+          <path d="M30 8 V16 M30 28 V36 M16 22 H24 M36 22 H44 M20 12 L25 17 M35 27 L40 32 M40 12 L35 17 M25 27 L20 32" stroke="#F59E0B" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="30" cy="22" r="3" fill="#EF4444" />
+          <circle cx="14" cy="12" r="2" fill="#38BDF8" />
+        </svg>
+      );
     case 'holiday-season':
       return (
-        <svg width="56" height="56" viewBox="0 0 58 58" fill="none" className="opacity-85">
+        <svg width="56" height="56" viewBox="0 0 58 58" fill="none" className={`opacity-85 ${sizeWrapClass}`}>
           <ellipse cx="42" cy="14" rx="9" ry="4.5" fill="#15803D" transform="rotate(-24 42 14)" />
           <ellipse cx="47" cy="23" rx="9" ry="4.5" fill="#16A34A" transform="rotate(28 47 23)" />
           <circle cx="43" cy="19" r="2.8" fill="#DC2626" />
@@ -61,7 +75,7 @@ const HeroCornerAccent: React.FC<{ activeTheme?: ActiveThemeId }> = ({ activeThe
       );
     case 'yalda':
       return (
-        <svg width="46" height="46" viewBox="0 0 48 48" fill="none" className="opacity-80">
+        <svg width="46" height="46" viewBox="0 0 48 48" fill="none" className={`opacity-80 ${sizeWrapClass}`}>
           <circle cx="32" cy="18" r="10" fill="#BE123C" />
           <path d="M28 8 L 30 3 L 32 6 L 34 3 L 36 8 Z" fill="#E11D48" />
           <circle cx="29" cy="17" r="1.6" fill="#FECDD3" />
@@ -70,7 +84,7 @@ const HeroCornerAccent: React.FC<{ activeTheme?: ActiveThemeId }> = ({ activeThe
       );
     case 'nowruz':
       return (
-        <svg width="50" height="50" viewBox="0 0 52 52" fill="none" className="opacity-85">
+        <svg width="50" height="50" viewBox="0 0 52 52" fill="none" className={`opacity-85 ${sizeWrapClass}`}>
           <path d="M48 6 Q 32 14, 22 24" stroke="#0F766E" strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="32" cy="14" r="5" fill="#F9A8D4" />
           <circle cx="32" cy="14" r="2" fill="#FBBF24" />
@@ -80,28 +94,28 @@ const HeroCornerAccent: React.FC<{ activeTheme?: ActiveThemeId }> = ({ activeThe
       );
     case 'eid-celebration':
       return (
-        <svg width="44" height="44" viewBox="0 0 46 46" fill="none" className="opacity-85">
+        <svg width="44" height="44" viewBox="0 0 46 46" fill="none" className={`opacity-85 ${sizeWrapClass}`}>
           <path d="M32 10 A 11 11 0 1 0 38 28 A 8 8 0 1 1 32 10 Z" fill="#F59E0B" />
           <circle cx="20" cy="14" r="2" fill="#10B981" />
         </svg>
       );
     case 'autumn-fest':
       return (
-        <svg width="46" height="46" viewBox="0 0 48 48" fill="none" className="opacity-85">
+        <svg width="46" height="46" viewBox="0 0 48 48" fill="none" className={`opacity-85 ${sizeWrapClass}`}>
           <path d="M32 8 Q 42 18, 30 30 Q 20 18, 32 8 Z" fill="#EA580C" />
           <circle cx="18" cy="16" r="3" fill="#F59E0B" opacity="0.8" />
         </svg>
       );
     case 'chaharshanbe-suri':
       return (
-        <svg width="44" height="44" viewBox="0 0 46 46" fill="none" className="opacity-85">
+        <svg width="44" height="44" viewBox="0 0 46 46" fill="none" className={`opacity-85 ${sizeWrapClass}`}>
           <path d="M32 8 C 40 18, 40 28, 32 34 C 24 28, 24 18, 32 8 Z" fill="#F97316" />
           <path d="M32 16 C 36 22, 36 28, 32 32 C 28 28, 28 22, 32 16 Z" fill="#FDE047" />
         </svg>
       );
     case 'love-day':
       return (
-        <svg width="44" height="44" viewBox="0 0 46 46" fill="none" className="opacity-85">
+        <svg width="44" height="44" viewBox="0 0 46 46" fill="none" className={`opacity-85 ${sizeWrapClass}`}>
           <path d="M31 15 C 36 9, 44 14, 31 28 C 18 14, 26 9, 31 15 Z" fill="#EC4899" />
         </svg>
       );
@@ -109,7 +123,7 @@ const HeroCornerAccent: React.FC<{ activeTheme?: ActiveThemeId }> = ({ activeThe
     case 'olympics':
     case 'winter-olympics':
       return (
-        <div className="p-2 opacity-90">
+        <div className={`p-2 opacity-90 ${sizeWrapClass}`}>
           <ThemeEmblemIcon theme={activeTheme} className="w-7 h-7" />
         </div>
       );
@@ -128,6 +142,7 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
   formattedClock,
   settings,
   activeTheme,
+  blendedTheme = null,
   onSelectToday,
   onAddEventForToday,
 }) => {
@@ -224,6 +239,12 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
     });
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
   const todayOccasions = useMemo(() => {
     if (settings.holidayOriginsEnabled.personalEvents === false) return [];
     const g = parseIsoDate(todayIso);
@@ -258,6 +279,7 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
           ref={cardRef}
           data-interacting={interacting ? 'true' : 'false'}
           onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest('button')) return;
             setInteracting(true);
             updateTiltFromClientCoords(e.clientX, e.clientY);
           }}
@@ -291,7 +313,12 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
                   />
                 </span>
                 {activeTheme && activeTheme in DYNAMIC_THEME_CATALOG && (
-                  <ThemeEmblemIcon theme={activeTheme} className="w-4 h-4 shrink-0" />
+                  <span className="inline-flex items-center gap-1 shrink-0">
+                    <ThemeEmblemIcon theme={activeTheme} className="w-4 h-4 shrink-0" />
+                    {blendedTheme && (
+                      <ThemeEmblemIcon theme={blendedTheme} className="w-3.5 h-3.5 shrink-0 opacity-90" />
+                    )}
+                  </span>
                 )}
                 <span className="text-[var(--text-secondary)]">{t.todayHeroLabel}</span>
               </div>

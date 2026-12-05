@@ -34,23 +34,23 @@ function addHourToTime(hhmm: string, minutesToAdd = 60): string {
 }
 
 const FA_WEEKDAYS: { pattern: RegExp; satIndex: number }[] = [
-  { pattern: /\bیک\s*شنبه\b/g, satIndex: 1 },
-  { pattern: /\bدوشنبه\b/g, satIndex: 2 },
-  { pattern: /\bسه\s*شنبه\b/g, satIndex: 3 },
-  { pattern: /\bچهار\s*شنبه\b/g, satIndex: 4 },
-  { pattern: /\bپنج\s*شنبه\b/g, satIndex: 5 },
-  { pattern: /\bجمعه\b/g, satIndex: 6 },
-  { pattern: /\bشنبه\b/g, satIndex: 0 },
+  { pattern: /(?:^|[\s،])(یک[\s\u200c]*شنبه)(?=$|[\s،])/, satIndex: 1 },
+  { pattern: /(?:^|[\s،])(دوشنبه)(?=$|[\s،])/, satIndex: 2 },
+  { pattern: /(?:^|[\s،])(سه[\s\u200c]*شنبه)(?=$|[\s،])/, satIndex: 3 },
+  { pattern: /(?:^|[\s،])(چهار[\s\u200c]*شنبه)(?=$|[\s،])/, satIndex: 4 },
+  { pattern: /(?:^|[\s،])(پنج[\s\u200c]*شنبه)(?=$|[\s،])/, satIndex: 5 },
+  { pattern: /(?:^|[\s،])(جمعه)(?=$|[\s،])/, satIndex: 6 },
+  { pattern: /(?:^|[\s،])(شنبه)(?=$|[\s،])/, satIndex: 0 },
 ];
 
 const EN_WEEKDAYS: { pattern: RegExp; satIndex: number }[] = [
-  { pattern: /\b(?:next\s+)?saturday\b/gi, satIndex: 0 },
-  { pattern: /\b(?:next\s+)?sunday\b/gi, satIndex: 1 },
-  { pattern: /\b(?:next\s+)?monday\b/gi, satIndex: 2 },
-  { pattern: /\b(?:next\s+)?tuesday\b/gi, satIndex: 3 },
-  { pattern: /\b(?:next\s+)?wednesday\b/gi, satIndex: 4 },
-  { pattern: /\b(?:next\s+)?thursday\b/gi, satIndex: 5 },
-  { pattern: /\b(?:next\s+)?friday\b/gi, satIndex: 6 },
+  { pattern: /\b(?:next\s+)?saturday\b/i, satIndex: 0 },
+  { pattern: /\b(?:next\s+)?sunday\b/i, satIndex: 1 },
+  { pattern: /\b(?:next\s+)?monday\b/i, satIndex: 2 },
+  { pattern: /\b(?:next\s+)?tuesday\b/i, satIndex: 3 },
+  { pattern: /\b(?:next\s+)?wednesday\b/i, satIndex: 4 },
+  { pattern: /\b(?:next\s+)?thursday\b/i, satIndex: 5 },
+  { pattern: /\b(?:next\s+)?friday\b/i, satIndex: 6 },
 ];
 
 function detectCategory(text: string): EventCategory {

@@ -22,6 +22,7 @@ import {
   HamburgerMorphIcon,
   HengamLogoMark,
   PlusIcon,
+  SettingsGearIcon,
   SpinningGreenUpdateIcon,
   ThemeEmblemIcon,
   ThemeSunMoonIcon,
@@ -38,6 +39,7 @@ interface TopBarProps {
   isDark: boolean;
   settings: AppSettings;
   activeTheme: ActiveThemeId;
+  blendedTheme?: DynamicThemeId | null;
   weather: WeatherData | null;
   formattedClock: string;
   menuOpen: boolean;
@@ -48,6 +50,7 @@ interface TopBarProps {
   onOpenTimeTravel: () => void;
   onToggleDarkLight: () => void;
   onToggleLanguage: () => void;
+  onOpenSettings: () => void;
   onOpenAddEvent: () => void;
 }
 
@@ -55,11 +58,12 @@ export const TopBar: React.FC<TopBarProps> = ({
   viewMode,
   viewYear,
   viewMonth,
-  todayIso,
+  todayIso: _todayIso,
   selectedIso,
   isDark,
   settings,
   activeTheme,
+  blendedTheme = null,
   weather,
   formattedClock,
   menuOpen,
@@ -70,6 +74,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenTimeTravel,
   onToggleDarkLight,
   onToggleLanguage,
+  onOpenSettings,
   onOpenAddEvent,
 }) => {
   const lang = settings.language;
@@ -87,6 +92,19 @@ export const TopBar: React.FC<TopBarProps> = ({
   const gregLabel = `${GREGORIAN_MONTHS_SHORT_EN[(gregDateParts[1] || 1) - 1]} ${gregDateParts[2] || 1}, ${gregDateParts[0] || ''}`;
 
   const isDownloadingUpdate = updateProgress?.stage === 'downloading';
+
+  const activeDynamicTitle =
+    activeTheme in DYNAMIC_THEME_CATALOG
+      ? lang === 'fa'
+        ? DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleFa
+        : DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleEn
+      : '';
+  const blendedDynamicTitle =
+    blendedTheme && blendedTheme in DYNAMIC_THEME_CATALOG
+      ? lang === 'fa'
+        ? DYNAMIC_THEME_CATALOG[blendedTheme].titleFa
+        : DYNAMIC_THEME_CATALOG[blendedTheme].titleEn
+      : '';
 
   return (
     <header className="hengam-themed-header sticky top-0 z-30 border-b border-[var(--border-hairline)]">
@@ -135,14 +153,24 @@ export const TopBar: React.FC<TopBarProps> = ({
             {activeTheme in DYNAMIC_THEME_CATALOG && (
               <span
                 title={
-                  lang === 'fa'
-                    ? DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleFa
-                    : DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleEn
+                  blendedDynamicTitle
+                    ? `${activeDynamicTitle} × ${blendedDynamicTitle}`
+                    : activeDynamicTitle
                 }
-                className="hidden xl:inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-primary)] whitespace-nowrap shrink-0"
+                className="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--accent-primary)] whitespace-nowrap shrink-0"
               >
+                <span className="text-[var(--border-strong)]" aria-hidden="true">·</span>
                 <ThemeEmblemIcon theme={activeTheme} className="w-3.5 h-3.5 shrink-0" />
-                <span>{t.dynamicThemeNames[activeTheme as DynamicThemeId]}</span>
+                {blendedTheme && (
+                  <>
+                    <span className="text-[10px] text-[var(--text-muted)]">×</span>
+                    <ThemeEmblemIcon theme={blendedTheme} className="w-3.5 h-3.5 shrink-0" />
+                  </>
+                )}
+                <span>
+                  {t.dynamicThemeNames[activeTheme as DynamicThemeId]}
+                  {blendedTheme ? ` × ${t.dynamicThemeNames[blendedTheme]}` : ''}
+                </span>
               </span>
             )}
           </div>
@@ -185,7 +213,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
         </div>
 
-        {/* Zone 2: Clock + Corner Weather + Silent Download Arrow + Quick Dark/Light + Quick FA/EN + Add */}
+        {/* Zone 2: Clock + Corner Weather + Silent Download Arrow + Quick Dark/Light + Quick FA/EN + Settings + Add */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Location Clock & Compact Corner Weather Widget */}
           <div className="hidden md:flex items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/75 px-2.5 py-1.5 text-xs whitespace-nowrap">
@@ -239,7 +267,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] whitespace-nowrap"
           >
             <ThemeSunMoonIcon isDark={isDark} className="w-4 h-4" />
-            <span className="hidden lg:inline">
+            <span className="hidden xl:inline">
               {isDark ? t.lightModeLabel : t.darkModeLabel}
             </span>
           </button>
@@ -252,6 +280,18 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="inline-flex h-9 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 px-2.5 text-xs font-bold tracking-wide text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
           >
             {lang === 'fa' ? 'EN' : 'FA'}
+          </button>
+
+          {/* Prominent Settings Trigger on Main Top Bar */}
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label={t.settings}
+            title={t.settings}
+            className="group inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] whitespace-nowrap"
+          >
+            <SettingsGearIcon className="w-4 h-4 text-[var(--accent-primary)] transition-transform duration-300 group-hover:rotate-45" />
+            <span className="hidden lg:inline">{t.settings}</span>
           </button>
 
           {/* Primary New Event CTA */}

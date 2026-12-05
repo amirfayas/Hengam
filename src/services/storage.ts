@@ -49,10 +49,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
     personalEvents: true,
   },
   eventWindows: {
-    holidaySeasonDays: 36,
-    nowruzDays: 21,
+    holidaySeasonDays: 19,
+    nowruzDays: 14,
     yaldaDays: 5,
-    halloweenDays: 10,
+    halloweenDays: 9,
   },
   smartQuickAddEnabled: true,
   restProtectionEnabled: true,
@@ -67,6 +67,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lastAutoBackupAt: null,
   defaultLightApplied: true,
   v2DefaultsApplied: true,
+  v2ThemeWindowsApplied: true,
 };
 
 export function normalizePersistedState(
@@ -123,6 +124,15 @@ export function normalizePersistedState(
     mergedSettings.showImperial = true;
     mergedSettings.defaultLightApplied = true;
     mergedSettings.v2DefaultsApplied = true;
+  }
+
+  if (!parsed.settings?.v2ThemeWindowsApplied) {
+    mergedSettings.eventWindows = { ...DEFAULT_SETTINGS.eventWindows };
+    mergedSettings.dynamicThemesEnabled = true;
+    mergedSettings.dynamicThemeOverride = null;
+    mergedSettings.dynamicThemeOverrideDate = null;
+    mergedSettings.lockDynamicTheme = false;
+    mergedSettings.v2ThemeWindowsApplied = true;
   }
 
   return {

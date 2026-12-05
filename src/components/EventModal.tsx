@@ -40,7 +40,7 @@ export const EventModal: React.FC<EventModalProps> = ({
   const [reminderMinutes, setReminderMinutes] = useState<number>(initialEvent?.reminderMinutes ?? 15);
   const [notes, setNotes] = useState(initialEvent?.notes || '');
 
-  const safeJy = Number.isFinite(jy) ? Math.min(1600, Math.max(1250, jy)) : initJ.jy;
+  const safeJy = Number.isFinite(jy) ? Math.min(1650, Math.max(1200, jy)) : initJ.jy;
   const safeJm = Number.isFinite(jm) ? Math.min(12, Math.max(1, jm)) : initJ.jm;
   const maxDayForMonth = jalaaliMonthLength(safeJy, safeJm);
   const safeJd = Number.isFinite(jd) ? Math.min(maxDayForMonth, Math.max(1, jd)) : 1;
@@ -152,8 +152,8 @@ export const EventModal: React.FC<EventModalProps> = ({
               </select>
               <input
                 type="number"
-                min={1300}
-                max={1500}
+                min={1200}
+                max={1650}
                 value={jy}
                 onChange={(e) => {
                   const val = parseInt(e.target.value, 10);

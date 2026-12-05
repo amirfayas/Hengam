@@ -92,6 +92,7 @@
   --text-secondary: #2E5A4F;
   --text-muted: #527B70;
   --accent-primary: #0F766E;
+  --accent-secondary: #F472B6;
   --accent-contrast: #FFFFFF;
   --accent-soft: rgba(15, 118, 110, 0.11);
   --holiday-text: #DC2626;
@@ -109,8 +110,66 @@
   --paper-stack-2: #E2F1E8;
 }
 
+.dark[data-hengam-theme="nowruz"] {
+  --bg-canvas: #081813;
+  --bg-surface: #0F261E;
+  --bg-subtle: #15352B;
+  --bg-hover: #1D4639;
+  --border-hairline: rgba(52, 211, 153, 0.14);
+  --border-strong: rgba(52, 211, 153, 0.28);
+  --text-primary: #ECFDF5;
+  --text-secondary: #A7F3D0;
+  --text-muted: #6EE7B7;
+  --accent-primary: #10B981;
+  --accent-secondary: #F472B6;
+  --accent-contrast: #062119;
+  --accent-soft: rgba(16, 185, 129, 0.18);
+  --holiday-text: #F87171;
+  --holiday-bg: rgba(248, 113, 113, 0.14);
+  --observance-text: #34D399;
+  --observance-bg: rgba(52, 211, 153, 0.13);
+  --theme-backdrop: radial-gradient(circle at 12% 12%, rgba(16, 185, 129, 0.16), transparent 46%), radial-gradient(circle at 86% 86%, rgba(244, 114, 182, 0.12), transparent 48%);
+  --hero-glow-1: rgba(16, 185, 129, 0.22);
+  --hero-glow-2: rgba(244, 114, 182, 0.15);
+  --hero-spot-1: rgba(52, 211, 153, 0.24);
+  --hero-spot-2: rgba(244, 114, 182, 0.16);
+  --paper-card-bg: #122C23;
+  --paper-card-edge: #214C3D;
+  --paper-stack-1: #0D201A;
+  --paper-stack-2: #0A1813;
+}
+
 /* Dynamic Holiday Theme: Chaharshanbe Suri */
 [data-hengam-theme="chaharshanbe-suri"] {
+  --bg-canvas: #FFF7F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #FDEAD9;
+  --bg-hover: #FAD8BE;
+  --border-hairline: rgba(234, 88, 12, 0.14);
+  --border-strong: rgba(234, 88, 12, 0.26);
+  --text-primary: #2B1307;
+  --text-secondary: #6C3419;
+  --text-muted: #9A5838;
+  --accent-primary: #EA580C;
+  --accent-secondary: #F59E0B;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(234, 88, 12, 0.11);
+  --holiday-text: #DC2626;
+  --holiday-bg: rgba(220, 38, 38, 0.09);
+  --observance-text: #B45309;
+  --observance-bg: rgba(245, 158, 11, 0.12);
+  --theme-backdrop: radial-gradient(circle at 18% 12%, rgba(249, 115, 22, 0.12), transparent 48%), radial-gradient(circle at 85% 90%, rgba(245, 158, 11, 0.10), transparent 50%);
+  --hero-glow-1: rgba(249, 115, 22, 0.18);
+  --hero-glow-2: rgba(245, 158, 11, 0.14);
+  --hero-spot-1: rgba(251, 146, 60, 0.22);
+  --hero-spot-2: rgba(245, 158, 11, 0.16);
+  --paper-card-bg: #FFFBF8;
+  --paper-card-edge: #F9DEC9;
+  --paper-stack-1: #FFF2E8;
+  --paper-stack-2: #FCE6D6;
+}
+
+.dark[data-hengam-theme="chaharshanbe-suri"] {
   --bg-canvas: #160D09;
   --bg-surface: #21140E;
   --bg-subtle: #2D1B12;
@@ -121,6 +180,7 @@
   --text-secondary: #E2BEAA;
   --text-muted: #AC846E;
   --accent-primary: #F97316;
+  --accent-secondary: #FBBF24;
   --accent-contrast: #FFFFFF;
   --accent-soft: rgba(249, 115, 22, 0.18);
   --holiday-text: #F87171;
@@ -140,6 +200,35 @@
 
 /* Dynamic Holiday Theme: Yalda & Iranian Winter Solstice */
 [data-hengam-theme="yalda"] {
+  --bg-canvas: #FDF5F7;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F9E6EC;
+  --bg-hover: #F3D1DC;
+  --border-hairline: rgba(225, 29, 72, 0.13);
+  --border-strong: rgba(225, 29, 72, 0.25);
+  --text-primary: #2D0E18;
+  --text-secondary: #6E3245;
+  --text-muted: #965B6E;
+  --accent-primary: #E11D48;
+  --accent-secondary: #15803D;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(225, 29, 72, 0.10);
+  --holiday-text: #DC2626;
+  --holiday-bg: rgba(220, 38, 38, 0.085);
+  --observance-text: #BE123C;
+  --observance-bg: rgba(225, 29, 72, 0.09);
+  --theme-backdrop: radial-gradient(circle at 14% 12%, rgba(225, 29, 72, 0.11), transparent 46%), radial-gradient(circle at 86% 86%, rgba(21, 128, 61, 0.08), transparent 48%);
+  --hero-glow-1: rgba(225, 29, 72, 0.16);
+  --hero-glow-2: rgba(22, 163, 74, 0.11);
+  --hero-spot-1: rgba(244, 63, 94, 0.20);
+  --hero-spot-2: rgba(251, 113, 133, 0.14);
+  --paper-card-bg: #FFFDFE;
+  --paper-card-edge: #F4DCE4;
+  --paper-stack-1: #FCEFF3;
+  --paper-stack-2: #F7E1E8;
+}
+
+.dark[data-hengam-theme="yalda"] {
   --bg-canvas: #140C12;
   --bg-surface: #1D1219;
   --bg-subtle: #281922;
@@ -150,6 +239,7 @@
   --text-secondary: #D4B5BD;
   --text-muted: #9E7D86;
   --accent-primary: #E11D48;
+  --accent-secondary: #10B981;
   --accent-contrast: #FFFFFF;
   --accent-soft: rgba(225, 29, 72, 0.17);
   --holiday-text: #FB7185;
@@ -179,6 +269,7 @@
   --text-secondary: #2F5D4E;
   --text-muted: #588274;
   --accent-primary: #059669;
+  --accent-secondary: #F59E0B;
   --accent-contrast: #FFFFFF;
   --accent-soft: rgba(5, 150, 105, 0.11);
   --holiday-text: #DC2626;
@@ -196,8 +287,66 @@
   --paper-stack-2: #E2F1E9;
 }
 
+.dark[data-hengam-theme="eid-celebration"] {
+  --bg-canvas: #071912;
+  --bg-surface: #0E261C;
+  --bg-subtle: #143628;
+  --bg-hover: #1C4735;
+  --border-hairline: rgba(16, 185, 129, 0.15);
+  --border-strong: rgba(251, 191, 36, 0.26);
+  --text-primary: #ECFDF5;
+  --text-secondary: #A7F3D0;
+  --text-muted: #6EE7B7;
+  --accent-primary: #10B981;
+  --accent-secondary: #FBBF24;
+  --accent-contrast: #062119;
+  --accent-soft: rgba(16, 185, 129, 0.18);
+  --holiday-text: #F87171;
+  --holiday-bg: rgba(248, 113, 113, 0.14);
+  --observance-text: #FBBF24;
+  --observance-bg: rgba(251, 191, 36, 0.14);
+  --theme-backdrop: radial-gradient(circle at 14% 12%, rgba(16, 185, 129, 0.16), transparent 46%), radial-gradient(circle at 86% 86%, rgba(251, 191, 36, 0.13), transparent 46%);
+  --hero-glow-1: rgba(16, 185, 129, 0.22);
+  --hero-glow-2: rgba(251, 191, 36, 0.16);
+  --hero-spot-1: rgba(16, 185, 129, 0.24);
+  --hero-spot-2: rgba(251, 191, 36, 0.16);
+  --paper-card-bg: #112C20;
+  --paper-card-edge: #214B38;
+  --paper-stack-1: #0B2017;
+  --paper-stack-2: #081711;
+}
+
 /* Dynamic Holiday Theme: Mourning & Ashura */
 [data-hengam-theme="mourning-ashura"] {
+  --bg-canvas: #F3F3F5;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E6E7EC;
+  --bg-hover: #D8DAE2;
+  --border-hairline: rgba(24, 24, 27, 0.10);
+  --border-strong: rgba(159, 18, 57, 0.24);
+  --text-primary: #18181B;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
+  --accent-primary: #9F1239;
+  --accent-secondary: #52525B;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(159, 18, 57, 0.10);
+  --holiday-text: #DC2626;
+  --holiday-bg: rgba(220, 38, 38, 0.08);
+  --observance-text: #9F1239;
+  --observance-bg: rgba(159, 18, 57, 0.08);
+  --theme-backdrop: radial-gradient(circle at 50% 0%, rgba(159, 18, 57, 0.08), transparent 55%);
+  --hero-glow-1: rgba(159, 18, 57, 0.12);
+  --hero-glow-2: rgba(113, 113, 122, 0.08);
+  --hero-spot-1: rgba(159, 18, 57, 0.15);
+  --hero-spot-2: rgba(113, 113, 122, 0.09);
+  --paper-card-bg: #FAFAFB;
+  --paper-card-edge: #E4E4E8;
+  --paper-stack-1: #EFEFF2;
+  --paper-stack-2: #E6E6EB;
+}
+
+.dark[data-hengam-theme="mourning-ashura"] {
   --bg-canvas: #0B0B0D;
   --bg-surface: #131317;
   --bg-subtle: #1B1B21;
@@ -208,6 +357,7 @@
   --text-secondary: #A1A1AA;
   --text-muted: #71717A;
   --accent-primary: #E11D48;
+  --accent-secondary: #94A3B8;
   --accent-contrast: #FFFFFF;
   --accent-soft: rgba(225, 29, 72, 0.14);
   --holiday-text: #F87171;
@@ -237,6 +387,7 @@
   --text-secondary: #39527A;
   --text-muted: #647BA0;
   --accent-primary: #2563EB;
+  --accent-secondary: #D97706;
   --accent-contrast: #FFFFFF;
   --accent-soft: rgba(37, 99, 235, 0.10);
   --holiday-text: #DC2626;
@@ -254,7 +405,36 @@
   --paper-stack-2: #E4EBF7;
 }
 
-/* Dynamic Holiday Theme: Sepandarmazgan & Love Day */
+.dark[data-hengam-theme="iran-celebration"] {
+  --bg-canvas: #0A1124;
+  --bg-surface: #111C38;
+  --bg-subtle: #18264A;
+  --bg-hover: #213463;
+  --border-hairline: rgba(96, 165, 250, 0.15);
+  --border-strong: rgba(245, 158, 11, 0.28);
+  --text-primary: #EFF6FF;
+  --text-secondary: #BFDBFE;
+  --text-muted: #7FA5D8;
+  --accent-primary: #60A5FA;
+  --accent-secondary: #FBBF24;
+  --accent-contrast: #081226;
+  --accent-soft: rgba(96, 165, 250, 0.16);
+  --holiday-text: #F87171;
+  --holiday-bg: rgba(248, 113, 113, 0.14);
+  --observance-text: #FBBF24;
+  --observance-bg: rgba(251, 191, 36, 0.13);
+  --theme-backdrop: radial-gradient(circle at 14% 12%, rgba(59, 130, 246, 0.16), transparent 46%), radial-gradient(circle at 86% 86%, rgba(245, 158, 11, 0.13), transparent 48%);
+  --hero-glow-1: rgba(59, 130, 246, 0.22);
+  --hero-glow-2: rgba(251, 191, 36, 0.15);
+  --hero-spot-1: rgba(96, 165, 250, 0.24);
+  --hero-spot-2: rgba(251, 191, 36, 0.16);
+  --paper-card-bg: #142140;
+  --paper-card-edge: #24396B;
+  --paper-stack-1: #0F1A34;
+  --paper-stack-2: #0B1328;
+}
+
+/* Dynamic Holiday Theme: Sepandarmazgan & Valentine Day */
 [data-hengam-theme="love-day"] {
   --bg-canvas: #FDF5F7;
   --bg-surface: #FFFFFF;
@@ -266,6 +446,7 @@
   --text-secondary: #703852;
   --text-muted: #98637C;
   --accent-primary: #DB2777;
+  --accent-secondary: #F43F5E;
   --accent-contrast: #FFFFFF;
   --accent-soft: rgba(219, 39, 119, 0.10);
   --holiday-text: #DC2626;
@@ -283,8 +464,66 @@
   --paper-stack-2: #F6E4EB;
 }
 
+.dark[data-hengam-theme="love-day"] {
+  --bg-canvas: #180B13;
+  --bg-surface: #23111C;
+  --bg-subtle: #301727;
+  --bg-hover: #402035;
+  --border-hairline: rgba(244, 114, 182, 0.15);
+  --border-strong: rgba(244, 114, 182, 0.28);
+  --text-primary: #FDF2F8;
+  --text-secondary: #F9A8D4;
+  --text-muted: #B8729A;
+  --accent-primary: #EC4899;
+  --accent-secondary: #FB7185;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(236, 72, 153, 0.18);
+  --holiday-text: #FB7185;
+  --holiday-bg: rgba(251, 113, 133, 0.14);
+  --observance-text: #F9A8D4;
+  --observance-bg: rgba(244, 114, 182, 0.13);
+  --theme-backdrop: radial-gradient(circle at 15% 15%, rgba(236, 72, 153, 0.17), transparent 48%), radial-gradient(circle at 85% 85%, rgba(244, 63, 94, 0.13), transparent 48%);
+  --hero-glow-1: rgba(236, 72, 153, 0.22);
+  --hero-glow-2: rgba(244, 63, 94, 0.16);
+  --hero-spot-1: rgba(244, 114, 182, 0.25);
+  --hero-spot-2: rgba(251, 113, 133, 0.17);
+  --paper-card-bg: #271320;
+  --paper-card-edge: #442238;
+  --paper-stack-1: #1F0F19;
+  --paper-stack-2: #170B13;
+}
+
 /* Dynamic Holiday Theme: Halloween & Thanksgiving Autumn */
 [data-hengam-theme="autumn-fest"] {
+  --bg-canvas: #FBF6EF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F6EBDC;
+  --bg-hover: #EDDBC3;
+  --border-hairline: rgba(217, 119, 6, 0.14);
+  --border-strong: rgba(217, 119, 6, 0.28);
+  --text-primary: #29180B;
+  --text-secondary: #6E4A29;
+  --text-muted: #98714D;
+  --accent-primary: #D97706;
+  --accent-secondary: #EA580C;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(217, 119, 6, 0.11);
+  --holiday-text: #DC2626;
+  --holiday-bg: rgba(220, 38, 38, 0.085);
+  --observance-text: #B45309;
+  --observance-bg: rgba(217, 119, 6, 0.11);
+  --theme-backdrop: radial-gradient(circle at 14% 12%, rgba(234, 88, 12, 0.11), transparent 48%), radial-gradient(circle at 86% 86%, rgba(217, 119, 6, 0.10), transparent 48%);
+  --hero-glow-1: rgba(234, 88, 12, 0.16);
+  --hero-glow-2: rgba(245, 158, 11, 0.14);
+  --hero-spot-1: rgba(245, 158, 11, 0.20);
+  --hero-spot-2: rgba(234, 88, 12, 0.14);
+  --paper-card-bg: #FFFDF9;
+  --paper-card-edge: #F1E1CB;
+  --paper-stack-1: #FAF1E4;
+  --paper-stack-2: #F4E6D3;
+}
+
+.dark[data-hengam-theme="autumn-fest"] {
   --bg-canvas: #16110D;
   --bg-surface: #201913;
   --bg-subtle: #2B2118;
@@ -295,6 +534,7 @@
   --text-secondary: #CBBBA6;
   --text-muted: #94826D;
   --accent-primary: #D97706;
+  --accent-secondary: #EA580C;
   --accent-contrast: #FFFFFF;
   --accent-soft: rgba(217, 119, 6, 0.16);
   --holiday-text: #F87171;
@@ -583,6 +823,130 @@
   --paper-stack-2: #0A1524;
 }
 
+/* Dynamic Holiday Theme: Gregorian New Year Celebration */
+[data-hengam-theme="new-year"] {
+  --bg-canvas: #FAF7F0;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3ECE0;
+  --bg-hover: #E9DEC9;
+  --border-hairline: rgba(217, 119, 6, 0.15);
+  --border-strong: rgba(30, 58, 138, 0.24);
+  --text-primary: #171B2E;
+  --text-secondary: #484E68;
+  --text-muted: #707792;
+  --accent-primary: #B45309;
+  --accent-secondary: #2563EB;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(217, 119, 6, 0.11);
+  --surface-glass: rgba(255, 255, 255, 0.92);
+  --surface-glow: 0 14px 34px -10px rgba(217, 119, 6, 0.13), 0 2px 10px -2px rgba(37, 99, 235, 0.08);
+  --holiday-text: #DC2626;
+  --holiday-bg: rgba(220, 38, 38, 0.085);
+  --observance-text: #B45309;
+  --observance-bg: rgba(217, 119, 6, 0.11);
+  --theme-backdrop:
+    radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.13), transparent 46%),
+    radial-gradient(circle at 88% 88%, rgba(37, 99, 235, 0.10), transparent 48%);
+  --hero-glow-1: rgba(245, 158, 11, 0.18);
+  --hero-glow-2: rgba(37, 99, 235, 0.14);
+  --hero-spot-1: rgba(245, 158, 11, 0.24);
+  --hero-spot-2: rgba(59, 130, 246, 0.15);
+  --paper-card-bg: #FFFDF8;
+  --paper-card-edge: #ECE2CE;
+  --paper-stack-1: #F8F3E8;
+  --paper-stack-2: #EFE7D6;
+}
+
+.dark[data-hengam-theme="new-year"] {
+  --bg-canvas: #0C0E1D;
+  --bg-surface: #13162D;
+  --bg-subtle: #1B1F3D;
+  --bg-hover: #252B52;
+  --border-hairline: rgba(251, 191, 36, 0.16);
+  --border-strong: rgba(251, 191, 36, 0.30);
+  --text-primary: #FAF8F0;
+  --text-secondary: #D4CEBE;
+  --text-muted: #928E85;
+  --accent-primary: #F59E0B;
+  --accent-secondary: #60A5FA;
+  --accent-contrast: #0B0D1C;
+  --accent-soft: rgba(245, 158, 11, 0.18);
+  --surface-glass: rgba(19, 22, 45, 0.90);
+  --surface-glow: 0 18px 42px -10px rgba(0, 0, 0, 0.65), 0 0 26px -6px rgba(245, 158, 11, 0.18);
+  --holiday-text: #F87171;
+  --holiday-bg: rgba(248, 113, 113, 0.14);
+  --observance-text: #FCD34D;
+  --observance-bg: rgba(252, 211, 77, 0.13);
+  --theme-backdrop:
+    radial-gradient(circle at 14% 12%, rgba(245, 158, 11, 0.18), transparent 46%),
+    radial-gradient(circle at 86% 86%, rgba(96, 165, 250, 0.14), transparent 48%);
+  --hero-glow-1: rgba(245, 158, 11, 0.24);
+  --hero-glow-2: rgba(96, 165, 250, 0.18);
+  --hero-spot-1: rgba(251, 191, 36, 0.26);
+  --hero-spot-2: rgba(96, 165, 250, 0.18);
+  --paper-card-bg: #171A35;
+  --paper-card-edge: #2B315E;
+  --paper-stack-1: #11142A;
+  --paper-stack-2: #0D1021;
+}
+
+/* Smart Multi-Theme Blending Harmonies when two occasions overlap */
+[data-hengam-theme-blend="holiday-season"] {
+  --accent-secondary: #15803D;
+  --hero-glow-2: rgba(22, 163, 74, 0.18);
+  --blend-glow: radial-gradient(circle at 88% 12%, rgba(22, 163, 74, 0.14), transparent 46%), radial-gradient(circle at 12% 90%, rgba(220, 38, 38, 0.10), transparent 48%);
+}
+[data-hengam-theme-blend="yalda"] {
+  --accent-secondary: #E11D48;
+  --hero-glow-2: rgba(225, 29, 72, 0.18);
+  --blend-glow: radial-gradient(circle at 88% 12%, rgba(225, 29, 72, 0.14), transparent 46%);
+}
+[data-hengam-theme-blend="nowruz"] {
+  --accent-secondary: #10B981;
+  --hero-glow-2: rgba(16, 185, 129, 0.18);
+  --blend-glow: radial-gradient(circle at 88% 14%, rgba(16, 185, 129, 0.14), transparent 46%), radial-gradient(circle at 14% 88%, rgba(244, 114, 182, 0.10), transparent 46%);
+}
+[data-hengam-theme-blend="new-year"] {
+  --accent-secondary: #F59E0B;
+  --hero-glow-2: rgba(245, 158, 11, 0.18);
+  --blend-glow: radial-gradient(circle at 88% 14%, rgba(245, 158, 11, 0.15), transparent 46%);
+}
+[data-hengam-theme-blend="love-day"] {
+  --accent-secondary: #EC4899;
+  --hero-glow-2: rgba(236, 72, 153, 0.18);
+  --blend-glow: radial-gradient(circle at 88% 14%, rgba(236, 72, 153, 0.15), transparent 46%);
+}
+[data-hengam-theme-blend="eid-celebration"] {
+  --accent-secondary: #10B981;
+  --hero-glow-2: rgba(16, 185, 129, 0.18);
+  --blend-glow: radial-gradient(circle at 88% 14%, rgba(16, 185, 129, 0.14), transparent 46%);
+}
+[data-hengam-theme-blend="iran-celebration"] {
+  --accent-secondary: #2563EB;
+  --hero-glow-2: rgba(37, 99, 235, 0.16);
+  --blend-glow: radial-gradient(circle at 88% 14%, rgba(37, 99, 235, 0.13), transparent 46%);
+}
+[data-hengam-theme-blend="autumn-fest"] {
+  --accent-secondary: #EA580C;
+  --hero-glow-2: rgba(234, 88, 12, 0.17);
+  --blend-glow: radial-gradient(circle at 88% 14%, rgba(234, 88, 12, 0.14), transparent 46%);
+}
+[data-hengam-theme-blend="winter-olympics"] {
+  --accent-secondary: #38BDF8;
+  --hero-glow-2: rgba(56, 189, 248, 0.18);
+  --blend-glow: radial-gradient(circle at 88% 14%, rgba(56, 189, 248, 0.15), transparent 46%);
+}
+[data-hengam-theme-blend="olympics"] {
+  --accent-secondary: #0284C7;
+  --hero-glow-2: rgba(2, 132, 199, 0.18);
+  --blend-glow: radial-gradient(circle at 88% 14%, rgba(2, 132, 199, 0.14), transparent 46%);
+}
+[data-hengam-theme-blend="world-cup"] {
+  --accent-secondary: #16A34A;
+  --hero-glow-2: rgba(22, 163, 74, 0.18);
+  --blend-glow: radial-gradient(circle at 88% 14%, rgba(22, 163, 74, 0.14), transparent 46%);
+}
+
 html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
@@ -607,7 +971,7 @@ html[lang="en"] body {
 
 body {
   background-color: var(--bg-canvas);
-  background-image: var(--theme-backdrop);
+  background-image: var(--blend-glow, radial-gradient(circle at 0% 0%, transparent, transparent)), var(--theme-backdrop);
   background-attachment: fixed;
   color: var(--text-primary);
   margin: 0;
@@ -665,6 +1029,37 @@ body {
   transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1), transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Reimagined Editorial Drawer Slide Animation */
+@keyframes hengamDrawerRtl {
+  0% {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hengamDrawerLtr {
+  0% {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+html[dir="rtl"] .hengam-drawer-enter {
+  animation: hengamDrawerRtl 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+html[dir="ltr"] .hengam-drawer-enter {
+  animation: hengamDrawerLtr 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Physical Tear-Off Paper Leaf Today Card */
 .hengam-paper-wrap {
   perspective: 1200px;
@@ -711,6 +1106,63 @@ body {
 .hengam-paper-leaf:hover .hengam-paper-parallax,
 .hengam-paper-leaf[data-interacting="true"] .hengam-paper-parallax {
   transition: transform 90ms ease-out;
+}
+
+/* Anchored Mini Paper-Leaf Day Popover */
+@keyframes hengamDayPopoverIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.hengam-day-popover-anchor {
+  --pop-x: 16px;
+  --pop-y: 80px;
+  --arrow-x: 148px;
+  position: fixed;
+  left: var(--pop-x);
+  top: var(--pop-y);
+  z-index: 60;
+  animation: hengamDayPopoverIn 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hengam-day-popover-notch-down {
+  position: absolute;
+  left: var(--arrow-x);
+  bottom: -7px;
+  width: 14px;
+  height: 14px;
+  transform: translateX(-50%) rotate(45deg);
+  background-color: var(--paper-card-bg);
+  border-right: 1px solid var(--paper-card-edge);
+  border-bottom: 1px solid var(--paper-card-edge);
+  box-shadow: 3px 3px 8px -2px rgba(28, 25, 23, 0.14);
+}
+
+.dark .hengam-day-popover-notch-down {
+  box-shadow: 3px 3px 8px -2px rgba(0, 0, 0, 0.45);
+}
+
+.hengam-day-popover-notch-up {
+  position: absolute;
+  left: var(--arrow-x);
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  transform: translateX(-50%) rotate(45deg);
+  background-color: var(--paper-card-bg);
+  border-left: 1px solid var(--paper-card-edge);
+  border-top: 1px solid var(--paper-card-edge);
+  box-shadow: -3px -3px 8px -2px rgba(28, 25, 23, 0.10);
+}
+
+.dark .hengam-day-popover-notch-up {
+  box-shadow: -3px -3px 8px -2px rgba(0, 0, 0, 0.40);
 }
 
 /* Tactile fine paper fiber grain via inline SVG noise */

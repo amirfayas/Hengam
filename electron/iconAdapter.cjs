@@ -39,6 +39,7 @@ function hexToRgb(hex) {
 
 const THEME_ICON_PALETTES = {
   'holiday-season': { bg: '#B91C1C', ring: '#15803D', accent: '#FFFFFF', badge: '#FBBF24' },
+  'new-year': { bg: '#1E1B4B', ring: '#F59E0B', accent: '#FEF3C7', badge: '#FDE047' },
   nowruz: { bg: '#0F766E', ring: '#10B981', accent: '#F9A8D4', badge: '#FBBF24' },
   yalda: { bg: '#4C0519', ring: '#E11D48', accent: '#FDA4AF', badge: '#FBBF24' },
   'chaharshanbe-suri': { bg: '#431407', ring: '#F97316', accent: '#FDE047', badge: '#EF4444' },

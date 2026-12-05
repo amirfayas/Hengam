@@ -680,6 +680,17 @@ export const ThemeEmblemIcon: React.FC<IconProps & { theme: ActiveThemeId }> = (
   switch (theme) {
     case 'holiday-season':
       return <DayEventSymbolIcon kind="christmas" className={className} />;
+    case 'new-year':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={`hengam-symbol-icon hengam-symbol-alive ${className}`} aria-hidden="true">
+          <path
+            d="M12 2.5 L 14.3 9.2 L 21 11.5 L 14.3 13.8 L 12 20.5 L 9.7 13.8 L 3 11.5 L 9.7 9.2 Z"
+            fill="#F59E0B"
+          />
+          <circle cx="18" cy="5.5" r="1.4" fill="#EF4444" />
+          <circle cx="6" cy="18" r="1.3" fill="#38BDF8" />
+        </svg>
+      );
     case 'yalda':
       return <DayEventSymbolIcon kind="yalda" className={className} />;
     case 'nowruz':

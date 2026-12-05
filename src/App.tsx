@@ -65,7 +65,6 @@ import {
   CalendarMonthIcon,
   CalendarWeekIcon,
   CategoryIcon,
-  LockIcon,
   PlusIcon,
   ThemeEmblemIcon,
   TimeTravelIcon,
@@ -74,6 +73,7 @@ import { TopBar } from './components/TopBar';
 import { HamburgerMenu } from './components/HamburgerMenu';
 import { CalendarGrid } from './components/CalendarGrid';
 import { TodayHeroCard } from './components/TodayHeroCard';
+import { DayLeafPopover } from './components/DayLeafPopover';
 import { DayDetailSidebar } from './components/DayDetailSidebar';
 import { EventModal } from './components/EventModal';
 import { SearchModal } from './components/SearchModal';
@@ -167,6 +167,7 @@ export default function App() {
   const [viewYear, setViewYear] = useState<number>(initialJalaliToday.jy);
   const [viewMonth, setViewMonth] = useState<number>(initialJalaliToday.jm);
   const [selectedIso, setSelectedIso] = useState<string>(todayIso);
+  const [dayPopoverIso, setDayPopoverIso] = useState<string | null>(null);
 
   const [quickAddText, setQuickAddText] = useState('');
   const [weather, setWeather] = useState<WeatherData | null>(() => getCachedWeather());
@@ -309,8 +310,8 @@ export default function App() {
     document.title = lang === 'fa' ? 'هنگام — تقویم هوشمند زنده' : 'Hengam — Smart Living Calendar';
   }, [lang]);
 
-  // Resolve and apply Dynamic / Base Theme + Windows Desktop Icon adaptation
-  const { activeTheme, detectedDynamic, isUsingDynamic, isDarkResolved } = useMemo(
+  // Resolve and apply Dynamic / Blended / Base Theme + Windows Desktop Icon adaptation
+  const { activeTheme, blendedTheme, detectedDynamic, isDarkResolved } = useMemo(
     () => {
       void systemPrefersDark;
       return resolveActiveTheme(settings, todayIso);
@@ -325,11 +326,13 @@ export default function App() {
       preferDark,
       settings.animationIntensity,
       settings.typographyScale,
-      settings.layoutDensity
+      settings.layoutDensity,
+      blendedTheme
     );
     applyDesktopThemeIcon(activeTheme, settings.desktopIconAdaptation);
   }, [
     activeTheme,
+    blendedTheme,
     settings.animationIntensity,
     settings.baseTheme,
     settings.desktopIconAdaptation,
@@ -359,6 +362,7 @@ export default function App() {
         setSettingsModalState((prev) => ({ ...prev, open: false }));
         setAboutOpen(false);
         setReadyUpdateManifest(null);
+        setDayPopoverIso(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -588,21 +592,9 @@ export default function App() {
 
   const handleToggleLightDark = () => {
     const nextTheme = isDarkThemeActive ? 'light' : 'dark';
-    const supportsDualMode =
-      activeTheme in DYNAMIC_THEME_CATALOG &&
-      Boolean(DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].supportsLightAndDark);
-
-    if (supportsDualMode) {
-      updateSettings({
-        baseTheme: nextTheme,
-      });
-    } else {
-      updateSettings({
-        baseTheme: nextTheme,
-        dynamicThemeOverride: detectedDynamic ? nextTheme : null,
-        dynamicThemeOverrideDate: detectedDynamic ? todayIso : null,
-      });
-    }
+    updateSettings({
+      baseTheme: nextTheme,
+    });
     canPlaySound('toggle');
   };
 
@@ -624,6 +616,7 @@ export default function App() {
   // Period Navigation
   const navigatePeriod = (delta: number) => {
     canPlaySound('nav');
+    setDayPopoverIso(null);
     if (viewMode === 'month') {
       let nextM = viewMonth + delta;
       let nextY = viewYear;
@@ -653,10 +646,17 @@ export default function App() {
 
   const jumpToDate = (iso: string) => {
     canPlaySound('nav');
+    setDayPopoverIso(null);
     setSelectedIso(iso);
     const j = isoToJalali(iso);
     setViewYear(j.jy);
     setViewMonth(j.jm);
+  };
+
+  const handleCalendarDayClick = (iso: string) => {
+    const nextPopover = dayPopoverIso === iso ? null : iso;
+    jumpToDate(iso);
+    setDayPopoverIso(nextPopover);
   };
 
   // Smart Quick-Add Live Parse Preview (honors settings.smartQuickAddEnabled)
@@ -858,9 +858,10 @@ export default function App() {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Dynamic Live Seasonal & Occasion Atmosphere */}
+      {/* Dynamic Live Seasonal & Blended Occasion Atmosphere */}
       <FestiveAtmosphere
         activeTheme={activeTheme}
+        blendedTheme={blendedTheme}
         todayIso={todayIso}
         focusMode={settings.focusMode}
         isDark={isDarkResolved}
@@ -878,6 +879,7 @@ export default function App() {
         isDark={isDarkThemeActive}
         settings={settings}
         activeTheme={activeTheme}
+        blendedTheme={blendedTheme}
         weather={weather}
         formattedClock={formattedClock}
         menuOpen={menuOpen}
@@ -894,28 +896,34 @@ export default function App() {
           updateSettings({ language: lang === 'fa' ? 'en' : 'fa' });
           canPlaySound('toggle');
         }}
+        onOpenSettings={() =>
+          setSettingsModalState({
+            open: true,
+            tab: 'general',
+          })
+        }
         onOpenAddEvent={() => setEventModalState({ open: true, editing: null })}
       />
 
-      {/* Slide-over Hamburger Menu with Strictly Anchored Footer */}
+      {/* Reimagined Editorial Slide-over Drawer with Strictly Anchored Footer */}
       <HamburgerMenu
         open={menuOpen}
+        todayIso={todayIso}
         viewMode={viewMode}
         settings={settings}
         activeTheme={activeTheme}
-        detectedDynamic={detectedDynamic}
+        blendedTheme={blendedTheme}
         onClose={() => setMenuOpen(false)}
         onSelectViewMode={(mode) => setViewMode(mode)}
         onOpenConverter={() => setConverterOpen(true)}
         onOpenTimeTravel={() => setTimeTravelOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
-        onOpenSettings={(initialTab) =>
+        onOpenBackup={() =>
           setSettingsModalState({
             open: true,
-            tab: (initialTab as SettingsTab) || 'general',
+            tab: 'backup',
           })
         }
-        onOpenAbout={() => setAboutOpen(true)}
         onUpdateSettings={updateSettings}
         onTestHolidayNotification={triggerPreviewHolidayNotification}
         onCheckUpdates={runUpdateCheck}
@@ -938,6 +946,7 @@ export default function App() {
               formattedClock={formattedClock}
               settings={settings}
               activeTheme={activeTheme}
+              blendedTheme={blendedTheme}
               onSelectToday={() => jumpToDate(todayIso)}
               onAddEventForToday={() => {
                 jumpToDate(todayIso);
@@ -945,71 +954,58 @@ export default function App() {
               }}
             />
 
-            {/* Compact View Switch + Live Theme Status Strip */}
+            {/* Compact View Switch + Quiet Blended Theme Readout */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="hengam-themed-panel flex items-center rounded-xl border border-[var(--border-hairline)] p-0.5 text-xs">
-                {(
-                  [
-                    { mode: 'month', label: t.monthView, icon: CalendarMonthIcon },
-                    { mode: 'week', label: t.weekView, icon: CalendarWeekIcon },
-                    { mode: 'day', label: t.dayView, icon: CalendarDayIcon },
-                  ] as const
-                ).map(({ mode, label, icon: Icon }) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setViewMode(mode)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors ${
-                      viewMode === mode
-                        ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-sm'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{label}</span>
-                  </button>
-                ))}
+                {
+                  (
+                    [
+                      { mode: 'month', label: t.monthView, icon: CalendarMonthIcon },
+                      { mode: 'week', label: t.weekView, icon: CalendarWeekIcon },
+                      { mode: 'day', label: t.dayView, icon: CalendarDayIcon },
+                    ] as const
+                  ).map(({ mode, label, icon: Icon }) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => {
+                        setViewMode(mode);
+                        setDayPopoverIso(null);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors ${
+                        viewMode === mode
+                          ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-sm'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  ))
+                }
               </div>
 
-              {detectedDynamic && (
-                <div className="hengam-themed-panel flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs">
-                  <ThemeEmblemIcon theme={detectedDynamic} className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline text-[var(--text-secondary)] whitespace-nowrap">
-                    {isUsingDynamic
-                      ? lang === 'fa'
-                        ? DYNAMIC_THEME_CATALOG[detectedDynamic].titleFa
-                        : DYNAMIC_THEME_CATALOG[detectedDynamic].titleEn
-                      : t.baseThemes[settings.baseTheme]}
+              {activeTheme in DYNAMIC_THEME_CATALOG && (
+                <div className="flex items-center gap-1.5 px-1 text-xs font-medium text-[var(--text-secondary)]">
+                  <ThemeEmblemIcon theme={activeTheme} className="w-3.5 h-3.5 shrink-0" />
+                  {blendedTheme && (
+                    <>
+                      <span className="text-[10px] text-[var(--text-muted)]">×</span>
+                      <ThemeEmblemIcon theme={blendedTheme} className="w-3.5 h-3.5 shrink-0" />
+                    </>
+                  )}
+                  <span className="whitespace-nowrap">
+                    {lang === 'fa'
+                      ? DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleFa
+                      : DYNAMIC_THEME_CATALOG[activeTheme as DynamicThemeId].titleEn}
+                    {blendedTheme
+                      ? ` × ${
+                          lang === 'fa'
+                            ? DYNAMIC_THEME_CATALOG[blendedTheme].titleFa
+                            : DYNAMIC_THEME_CATALOG[blendedTheme].titleEn
+                        }`
+                      : ''}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const baseTarget = resolvePreferredBaseDark(settings.baseTheme)
-                        ? 'dark'
-                        : 'light';
-                      updateSettings({
-                        dynamicThemeOverride:
-                          activeTheme === detectedDynamic ? baseTarget : null,
-                        dynamicThemeOverrideDate:
-                          activeTheme === detectedDynamic ? todayIso : null,
-                      });
-                    }}
-                    className="text-[11px] font-semibold text-[var(--accent-primary)] hover:underline whitespace-nowrap"
-                  >
-                    {activeTheme === detectedDynamic
-                      ? t.returnToAutoTheme
-                      : lang === 'fa'
-                      ? 'تم مناسبت'
-                      : 'Seasonal'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateSettings({ lockDynamicTheme: !settings.lockDynamicTheme })}
-                    title={t.lockDynamicThemeLabel}
-                    className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    <LockIcon locked={settings.lockDynamicTheme} className="w-3.5 h-3.5" />
-                  </button>
                 </div>
               )}
             </div>
@@ -1114,7 +1110,7 @@ export default function App() {
               customOccasions={customOccasions}
               settings={settings}
               activeTheme={activeTheme}
-              onSelectDate={jumpToDate}
+              onSelectDate={handleCalendarDayClick}
               onQuickCreateAtHour={(iso, hour) => {
                 setSelectedIso(iso);
                 setEventModalState({
@@ -1125,6 +1121,35 @@ export default function App() {
               }}
               onEditEvent={(ev) => setEventModalState({ open: true, editing: ev })}
             />
+
+            {/* Anchored Mini Paper-Leaf Card Directly Above Clicked Calendar Day */}
+            {dayPopoverIso && viewMode !== 'day' && (
+              <DayLeafPopover
+                dateIso={dayPopoverIso}
+                todayIso={todayIso}
+                events={events}
+                customOccasions={customOccasions}
+                dayRecord={dayRecords[dayPopoverIso]}
+                weather={weather}
+                formattedClock={formattedClock}
+                settings={settings}
+                activeTheme={activeTheme}
+                blendedTheme={blendedTheme}
+                viewMode={viewMode}
+                viewYear={viewYear}
+                viewMonth={viewMonth}
+                onClose={() => setDayPopoverIso(null)}
+                onAddEventForDate={(iso) => {
+                  setSelectedIso(iso);
+                  setDayPopoverIso(null);
+                  setEventModalState({ open: true, editing: null });
+                }}
+                onEditEvent={(ev) => {
+                  setDayPopoverIso(null);
+                  setEventModalState({ open: true, editing: ev });
+                }}
+              />
+            )}
           </div>
 
           <DayDetailSidebar

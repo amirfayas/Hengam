@@ -5,6 +5,7 @@ import { DYNAMIC_THEME_CATALOG } from '../utils/themes';
 
 interface FestiveAtmosphereProps {
   activeTheme: ActiveThemeId;
+  blendedTheme?: DynamicThemeId | null;
   todayIso: string;
   focusMode: boolean;
   isDark: boolean;
@@ -38,6 +39,7 @@ interface Particle {
   color: string;
   strokeColor?: string;
   isStarCrystal?: boolean;
+  kind: ParticleKind;
 }
 
 function isDynamicTheme(theme: ActiveThemeId): theme is DynamicThemeId {
@@ -55,6 +57,8 @@ function getParticleSpec(
   switch (theme) {
     case 'holiday-season':
       return { kind: isNewYearPeak ? 'newyear' : 'snow', count: isDark ? 64 : 58 };
+    case 'new-year':
+      return { kind: 'newyear', count: isDark ? 56 : 48 };
     case 'yalda':
       return { kind: 'ruby', count: 44 };
     case 'nowruz':
@@ -229,6 +233,7 @@ function createParticle(
     color: fill,
     strokeColor: stroke,
     isStarCrystal: (kind === 'snow' || kind === 'newyear') && Math.random() < 0.28,
+    kind,
   };
 }
 
@@ -322,14 +327,16 @@ function drawParticle(ctx: CanvasRenderingContext2D, p: Particle, kind: Particle
   ctx.restore();
 }
 
-const FestiveGarlandBar: React.FC<{ theme: DynamicThemeId; isDark: boolean }> = ({
-  theme,
-  isDark,
-}) => {
+const FestiveGarlandBar: React.FC<{
+  theme: DynamicThemeId;
+  blendedTheme?: DynamicThemeId | null;
+  isDark: boolean;
+}> = ({ theme, blendedTheme, isDark }) => {
   if (theme === 'mourning-ashura') return null;
 
   const palettes: Record<Exclude<DynamicThemeId, 'mourning-ashura'>, string[]> = {
     'holiday-season': ['#EF4444', '#FBBF24', '#16A34A', '#38BDF8'],
+    'new-year': ['#F59E0B', '#FDE047', '#38BDF8', '#EF4444'],
     yalda: ['#F43F5E', '#FBBF24', '#E11D48', '#FB7185'],
     nowruz: ['#F472B6', '#10B981', '#FBCFE8', '#38BDF8'],
     'chaharshanbe-suri': ['#F97316', '#FBBF24', '#EF4444', '#FDE047'],
@@ -342,7 +349,12 @@ const FestiveGarlandBar: React.FC<{ theme: DynamicThemeId; isDark: boolean }> = 
     'winter-olympics': ['#38BDF8', '#7DD3FC', '#0284C7', '#E0F2FE'],
   };
 
-  const colors = palettes[theme];
+  const primaryPalette = palettes[theme];
+  const secondaryPalette =
+    blendedTheme && blendedTheme !== 'mourning-ashura' ? palettes[blendedTheme] : null;
+  const colors = secondaryPalette
+    ? primaryPalette.flatMap((c, idx) => [c, secondaryPalette[idx % secondaryPalette.length]])
+    : primaryPalette;
   const wireStroke = isDark ? 'rgba(226, 232, 240, 0.28)' : 'rgba(30, 41, 59, 0.25)';
 
   // Build 18 evenly spaced scalloped lights across 1200px width
@@ -400,7 +412,7 @@ const FestiveGarlandBar: React.FC<{ theme: DynamicThemeId; isDark: boolean }> = 
             <g className={`hengam-bulb-inner ${b.even ? 'hengam-twinkle-a' : 'hengam-twinkle-b'}`}>
               <rect x="-2" y="-3.5" width="4" height="3.5" rx="1" fill="#475569" />
               <circle cx="0" cy="5.5" r="7.5" fill={b.color} opacity="0.22" />
-              {theme === 'love-day' ? (
+              {(theme === 'love-day' || (blendedTheme === 'love-day' && b.even)) ? (
                 <path
                   d="M0 3 C2.8 -0.5, 6 2.8, 0 8.5 C-6 2.8, -2.8 -0.5, 0 3 Z"
                   fill={b.color}
@@ -585,13 +597,42 @@ const CornerDecorMascot: React.FC<{
   theme: DynamicThemeId;
   todayIso: string;
   language: Language;
-}> = ({ theme, todayIso, language }) => {
-  const sideClass = language === 'fa' ? 'right-4' : 'left-4';
+  oppositeSide?: boolean;
+}> = ({ theme, todayIso, language, oppositeSide = false }) => {
+  const sideClass = oppositeSide
+    ? language === 'fa'
+      ? 'left-4 scale-90 opacity-75'
+      : 'right-4 scale-90 opacity-75'
+    : language === 'fa'
+    ? 'right-4 opacity-90'
+    : 'left-4 opacity-90';
   const g = parseIsoDate(todayIso);
   const isNewYearPeak = (g.gm === 12 && g.gd >= 30) || (g.gm === 1 && g.gd <= 3);
 
   const renderScene = () => {
     switch (theme) {
+      case 'new-year':
+        return (
+          <svg width="110" height="96" viewBox="0 0 110 96" fill="none">
+            <ellipse cx="55" cy="88" rx="44" ry="6.5" fill="#F59E0B" opacity="0.18" />
+            {/* Radiant Midnight Clock */}
+            <g transform="translate(14, 24)">
+              <circle cx="24" cy="28" r="21" fill="#1E1B4B" stroke="#F59E0B" strokeWidth="2.4" />
+              <circle cx="24" cy="28" r="16" stroke="#FDE047" strokeWidth="1" strokeDasharray="2 3" />
+              <path d="M24 28 V16 M24 28 L31 24" stroke="#FEF3C7" strokeWidth="2.2" strokeLinecap="round" />
+              <circle cx="24" cy="28" r="2.2" fill="#F59E0B" />
+            </g>
+            {/* Golden Fireworks Burst */}
+            <g transform="translate(56, 12)">
+              <path d="M24 4 V14 M24 34 V44 M4 24 H14 M34 24 H44 M10 10 L17 17 M31 31 L38 38 M38 10 L31 17 M17 31 L10 38" stroke="#F59E0B" strokeWidth="2.2" strokeLinecap="round" />
+              <circle cx="24" cy="24" r="4.5" fill="#EF4444" />
+              <circle cx="14" cy="8" r="2" fill="#38BDF8" />
+              <circle cx="40" cy="14" r="2" fill="#FDE047" />
+              <circle cx="12" cy="40" r="1.8" fill="#10B981" />
+            </g>
+          </svg>
+        );
+
       case 'holiday-season':
         return (
           <svg width="118" height="106" viewBox="0 0 118 106" fill="none">
@@ -870,7 +911,7 @@ const CornerDecorMascot: React.FC<{
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none hidden sm:block fixed bottom-3 ${sideClass} z-20 select-none opacity-90`}
+      className={`pointer-events-none hidden sm:block fixed bottom-3 ${sideClass} z-20 select-none`}
     >
       <div className="hengam-float-bob">{renderScene()}</div>
     </div>
@@ -879,6 +920,7 @@ const CornerDecorMascot: React.FC<{
 
 export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
   activeTheme,
+  blendedTheme = null,
   todayIso,
   focusMode,
   isDark,
@@ -891,6 +933,17 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
   const dynamicTheme = useMemo(
     () => (isDynamicTheme(activeTheme) ? activeTheme : null),
     [activeTheme]
+  );
+
+  const activeBlend = useMemo(
+    () =>
+      blendedTheme &&
+      blendedTheme !== dynamicTheme &&
+      dynamicTheme !== 'mourning-ashura' &&
+      blendedTheme !== 'mourning-ashura'
+        ? blendedTheme
+        : null,
+    [blendedTheme, dynamicTheme]
   );
 
   useEffect(() => {
@@ -911,9 +964,14 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const spec = getParticleSpec(dynamicTheme, todayIso, isDark);
-    const kind = spec.kind;
-    const count = isSubtle ? Math.max(10, Math.floor(spec.count * 0.42)) : spec.count;
+    const primarySpec = getParticleSpec(dynamicTheme, todayIso, isDark);
+    const blendSpec = activeBlend ? getParticleSpec(activeBlend, todayIso, isDark) : null;
+    const count = isSubtle
+      ? Math.max(10, Math.floor(primarySpec.count * 0.45))
+      : blendSpec
+      ? Math.min(72, Math.round(primarySpec.count * 1.15))
+      : primarySpec.count;
+
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -930,8 +988,13 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
     };
     resize();
 
-    const particles: Particle[] = Array.from({ length: count }, () =>
-      createParticle(width, height, kind, isDark, true)
+    const pickKind = (idx: number): ParticleKind => {
+      if (blendSpec && idx % 5 < 2) return blendSpec.kind;
+      return primarySpec.kind;
+    };
+
+    const particles: Particle[] = Array.from({ length: count }, (_, idx) =>
+      createParticle(width, height, pickKind(idx), isDark, true)
     );
 
     let rafId = 0;
@@ -949,9 +1012,9 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
           const outTop = p.vy < 0 && p.y < -20;
           const outSide = p.x < -28 || p.x > width + 28;
           if (outBottom || outTop || outSide) {
-            particles[i] = createParticle(width, height, kind, isDark, false);
+            particles[i] = createParticle(width, height, p.kind, isDark, false);
           } else {
-            drawParticle(ctx, p, kind);
+            drawParticle(ctx, p, p.kind);
           }
         }
       }
@@ -964,11 +1027,22 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [dynamicTheme, focusMode, isDark, isSubtle, reducedMotion, todayIso]);
+  }, [activeBlend, dynamicTheme, focusMode, isDark, isSubtle, reducedMotion, todayIso]);
 
   if (!dynamicTheme || focusMode) {
     return null;
   }
+
+  const showSanta = dynamicTheme === 'holiday-season' || activeBlend === 'holiday-season';
+  const showSwallow = !showSanta && (dynamicTheme === 'nowruz' || activeBlend === 'nowruz');
+  const sportsSkyTheme: 'world-cup' | 'olympics' | 'winter-olympics' | null =
+    !showSanta && !showSwallow
+      ? dynamicTheme === 'world-cup' || dynamicTheme === 'olympics' || dynamicTheme === 'winter-olympics'
+        ? dynamicTheme
+        : activeBlend === 'world-cup' || activeBlend === 'olympics' || activeBlend === 'winter-olympics'
+        ? activeBlend
+        : null
+      : null;
 
   return (
     <>
@@ -980,23 +1054,26 @@ export const FestiveAtmosphere: React.FC<FestiveAtmosphereProps> = ({
         />
       )}
 
-      <FestiveGarlandBar theme={dynamicTheme} isDark={isDark} />
+      <FestiveGarlandBar theme={dynamicTheme} blendedTheme={activeBlend} isDark={isDark} />
 
-      {!reducedMotion && !isSubtle && dynamicTheme === 'holiday-season' && (
-        <SantaSleighSkyScene isDark={isDark} />
-      )}
-      {!reducedMotion && !isSubtle && dynamicTheme === 'nowruz' && <SpringSwallowSkyScene />}
-      {!reducedMotion &&
-        !isSubtle &&
-        (dynamicTheme === 'world-cup' ||
-          dynamicTheme === 'olympics' ||
-          dynamicTheme === 'winter-olympics') && <SportsSkyScene theme={dynamicTheme} />}
+      {!reducedMotion && !isSubtle && showSanta && <SantaSleighSkyScene isDark={isDark} />}
+      {!reducedMotion && !isSubtle && showSwallow && <SpringSwallowSkyScene />}
+      {!reducedMotion && !isSubtle && sportsSkyTheme && <SportsSkyScene theme={sportsSkyTheme} />}
 
       <CornerDecorMascot
         theme={dynamicTheme}
         todayIso={todayIso}
         language={language}
       />
+
+      {activeBlend && (
+        <CornerDecorMascot
+          theme={activeBlend}
+          todayIso={todayIso}
+          language={language}
+          oppositeSide
+        />
+      )}
     </>
   );
 };

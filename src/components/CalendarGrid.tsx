@@ -144,6 +144,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
               <button
                 key={cell.iso}
                 type="button"
+                data-day-iso={cell.iso}
                 onClick={() => onSelectDate(cell.iso)}
                 className={`group relative flex ${
                   isCompact
@@ -298,6 +299,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
           return (
             <div
               key={cell.iso}
+              data-day-iso={cell.iso}
               onClick={() => onSelectDate(cell.iso)}
               className={`group flex min-h-[160px] lg:min-h-[420px] cursor-pointer flex-col border-b lg:border-b-0 border-e border-[var(--border-hairline)] p-3 transition-colors ${
                 isToday && !isSelected ? 'hengam-today-cell' : ''

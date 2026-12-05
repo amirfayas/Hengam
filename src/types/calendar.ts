@@ -11,6 +11,7 @@ export type DynamicThemeId =
   | 'love-day'
   | 'autumn-fest'
   | 'holiday-season'
+  | 'new-year'
   | 'world-cup'
   | 'olympics'
   | 'winter-olympics';
@@ -224,6 +225,7 @@ export interface AppSettings {
   lastAutoBackupAt?: string | null;
   defaultLightApplied?: boolean;
   v2DefaultsApplied?: boolean;
+  v2ThemeWindowsApplied?: boolean;
 }
 
 export interface HengamNotification {

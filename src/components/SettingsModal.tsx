@@ -43,6 +43,7 @@ const THEME_SWATCH_CLASSES: Record<DynamicThemeId, string> = {
   'love-day': 'bg-[#DB2777]',
   'autumn-fest': 'bg-[#D97706]',
   'holiday-season': 'bg-[#C81E3A]',
+  'new-year': 'bg-[#F59E0B]',
   'world-cup': 'bg-[#16A34A]',
   olympics: 'bg-[#0284C7]',
   'winter-olympics': 'bg-[#38BDF8]',
@@ -223,6 +224,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const themePreviewIds: DynamicThemeId[] = [
     'holiday-season',
+    'new-year',
     'yalda',
     'nowruz',
     'chaharshanbe-suri',
@@ -471,7 +473,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onUpdateSettings({
                           eventWindows: {
                             ...settings.eventWindows,
-                            holidaySeasonDays: Math.min(45, Math.max(3, Number(e.target.value) || 36)),
+                            holidaySeasonDays: Math.min(45, Math.max(3, Number(e.target.value) || 19)),
                           },
                         })
                       }
@@ -491,7 +493,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onUpdateSettings({
                           eventWindows: {
                             ...settings.eventWindows,
-                            nowruzDays: Math.min(30, Math.max(1, Number(e.target.value) || 21)),
+                            nowruzDays: Math.min(30, Math.max(1, Number(e.target.value) || 14)),
                           },
                         })
                       }
@@ -531,7 +533,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onUpdateSettings({
                           eventWindows: {
                             ...settings.eventWindows,
-                            halloweenDays: Math.min(20, Math.max(1, Number(e.target.value) || 10)),
+                            halloweenDays: Math.min(20, Math.max(1, Number(e.target.value) || 9)),
                           },
                         })
                       }
@@ -577,38 +579,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className="h-4 w-4 accent-[var(--accent-primary)]"
                   />
                 </label>
-
-                <label className="flex items-center justify-between gap-4 cursor-pointer">
-                  <span className="text-[var(--text-secondary)]">{t.lockDynamicThemeLabel}</span>
-                  <input
-                    type="checkbox"
-                    checked={settings.lockDynamicTheme}
-                    onChange={(e) => onUpdateSettings({ lockDynamicTheme: e.target.checked })}
-                    className="h-4 w-4 accent-[var(--accent-primary)]"
-                  />
-                </label>
-
-                {settings.dynamicThemeOverride && (
-                  <div className="flex items-center justify-between rounded-xl bg-[var(--accent-soft)] px-3.5 py-2.5">
-                    <span className="font-medium text-[var(--text-primary)]">
-                      {lang === 'fa' ? 'حالت دستی انتخاب شده است' : 'Manual override is active'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateSettings({
-                          dynamicThemeOverride: null,
-                          dynamicThemeOverrideDate: null,
-                          dynamicThemesEnabled: true,
-                          lockDynamicTheme: false,
-                        })
-                      }
-                      className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 font-semibold text-[var(--accent-primary)] hover:border-[var(--border-strong)]"
-                    >
-                      {t.returnToAutoTheme}
-                    </button>
-                  </div>
-                )}
 
                 {detectedDynamic && (
                   <div className="rounded-xl bg-[var(--bg-subtle)] px-3.5 py-2.5">
@@ -1200,7 +1170,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {fileError && (
-                <div className="rounded-xl border border-[var(--holiday-border)] bg-[var(--holiday-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--holiday-text)]">
+                <div className="rounded-xl border border-[var(--holiday-text)]/35 bg-[var(--holiday-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--holiday-text)]">
                   {fileError}
                 </div>
               )}
