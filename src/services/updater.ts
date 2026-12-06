@@ -1,6 +1,6 @@
 import { UpdateManifest } from '../types/calendar';
 
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.0.1';
 
 export function getEffectiveAppVersion(): string {
   if (typeof window !== 'undefined') {
@@ -30,6 +30,67 @@ export interface UpdateCheckResult {
   manifest?: UpdateManifest;
 }
 
+async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 6000): Promise<T | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+interface GithubReleaseResponse {
+  tag_name?: string;
+  published_at?: string;
+  body?: string;
+  assets?: Array<{ name?: string; browser_download_url?: string }>;
+}
+
+async function fetchLatestManifestFromReleasesApi(
+  cleanRepo: string
+): Promise<UpdateManifest | null> {
+  const rel = await fetchJsonWithTimeout<GithubReleaseResponse>(
+    `https://api.github.com/repos/${cleanRepo}/releases/latest`
+  );
+  if (!rel?.tag_name) return null;
+
+  const version = rel.tag_name.replace(/^v/i, '').trim();
+  if (!/^\d+\.\d+\.\d+/.test(version)) return null;
+
+  const assets = Array.isArray(rel.assets) ? rel.assets : [];
+  const manifestAsset = assets.find((a) => a.name === 'latest.json' && a.browser_download_url);
+  if (manifestAsset?.browser_download_url) {
+    const exactManifest = await fetchJsonWithTimeout<UpdateManifest>(
+      manifestAsset.browser_download_url
+    );
+    if (exactManifest?.version) {
+      return exactManifest;
+    }
+  }
+
+  const exeAsset = assets.find(
+    (a) => a.name?.toLowerCase().endsWith('.exe') && a.browser_download_url
+  );
+  const bundleAsset = assets.find(
+    (a) => a.name?.toLowerCase().endsWith('.tar.gz') && a.browser_download_url
+  );
+  if (!exeAsset?.browser_download_url) return null;
+
+  return {
+    version,
+    releaseDate: rel.published_at ? rel.published_at.slice(0, 10) : '',
+    downloadUrl: exeAsset.browser_download_url,
+    bundleUrl: bundleAsset?.browser_download_url,
+    notesEn: rel.body || '',
+    notesFa: '',
+  };
+}
+
 export async function checkGithubUpdate(repo: string): Promise<UpdateCheckResult> {
   const activeVersion = getEffectiveAppVersion();
   const cleanRepo = repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
@@ -52,32 +113,35 @@ export async function checkGithubUpdate(repo: string): Promise<UpdateCheckResult
     }
   }
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
-    const url = `https://raw.githubusercontent.com/${cleanRepo}/main/latest.json`;
-    const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
-    clearTimeout(timer);
+  const rawUrl = `https://raw.githubusercontent.com/${cleanRepo}/main/latest.json?t=${Date.now()}`;
+  let manifest = await fetchJsonWithTimeout<UpdateManifest>(rawUrl);
 
-    if (!res.ok) {
-      return { status: 'offline', currentVersion: activeVersion };
+  // Fallback to GitHub Releases API if raw latest.json is unreachable or lagging behind latest release
+  if (!manifest?.version || compareSemver(manifest.version, activeVersion) <= 0) {
+    const apiManifest = await fetchLatestManifestFromReleasesApi(cleanRepo);
+    if (
+      apiManifest?.version &&
+      (!manifest?.version || compareSemver(apiManifest.version, manifest.version) > 0)
+    ) {
+      manifest = apiManifest;
     }
+  }
 
-    const manifest = (await res.json()) as UpdateManifest;
-    if (manifest?.version && compareSemver(manifest.version, activeVersion) > 0) {
-      return {
-        status: 'update-available',
-        currentVersion: activeVersion,
-        manifest,
-      };
-    }
+  if (!manifest?.version) {
+    return { status: 'offline', currentVersion: activeVersion };
+  }
 
+  if (compareSemver(manifest.version, activeVersion) > 0) {
     return {
-      status: 'up-to-date',
+      status: 'update-available',
       currentVersion: activeVersion,
       manifest,
     };
-  } catch {
-    return { status: 'offline', currentVersion: activeVersion };
   }
+
+  return {
+    status: 'up-to-date',
+    currentVersion: activeVersion,
+    manifest,
+  };
 }

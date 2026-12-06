@@ -11,6 +11,7 @@ const { THEME_ICON_PALETTES, generateThemeIconPngBuffer } = require('./iconAdapt
 let mainWindow = null;
 let stagedUpdateInfo = null;
 let swapScheduled = false;
+let inFlightUpdatePromise = null;
 
 function getLocalShellVersion() {
   try {
@@ -247,39 +248,59 @@ if (!gotLock) {
     });
 
     ipcMain.handle('hengam:check-update', async (_event, repo) => {
-      const localShellVersion = getLocalShellVersion();
-      const dataDir = getPortableDataDir();
-      const result = await checkAndStageUpdate(
-        repo,
-        activeVersion,
-        localShellVersion,
-        dataDir,
-        (progress) => {
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('hengam:update-progress', progress);
-          }
-        }
-      );
-
-      if (result.status === 'update-available' && result.manifest) {
-        if (result.updateMode === 'bundle') {
-          activeVersion = result.manifest.version;
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('hengam:update-ready', result.manifest);
-          }
-        } else if (result.stagedPath) {
-          stagedUpdateInfo = result;
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('hengam:update-ready', result.manifest);
-          }
-        }
+      if (inFlightUpdatePromise) {
+        return inFlightUpdatePromise;
       }
 
-      return {
-        status: result.status,
-        currentVersion: activeVersion,
-        manifest: result.manifest,
-      };
+      inFlightUpdatePromise = (async () => {
+        const localShellVersion = getLocalShellVersion();
+        const dataDir = getPortableDataDir();
+        const result = await checkAndStageUpdate(
+          repo,
+          activeVersion,
+          localShellVersion,
+          dataDir,
+          (progress) => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('hengam:update-progress', progress);
+            }
+          },
+          {
+            stagedVersion: stagedUpdateInfo?.manifest?.version,
+            stagedPath: stagedUpdateInfo?.stagedPath,
+          }
+        );
+
+        if (result.status === 'update-available' && result.manifest) {
+          if (result.updateMode === 'bundle') {
+            activeVersion = result.manifest.version;
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('hengam:update-ready', result.manifest);
+            }
+          } else if (result.stagedPath) {
+            if (!result.alreadyStaged) {
+              const prevStagedPath = stagedUpdateInfo?.stagedPath;
+              if (prevStagedPath && prevStagedPath !== result.stagedPath) {
+                fs.rmSync(prevStagedPath, { force: true });
+              }
+              stagedUpdateInfo = result;
+              if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send('hengam:update-ready', result.manifest);
+              }
+            }
+          }
+        }
+
+        return {
+          status: result.status,
+          currentVersion: activeVersion,
+          manifest: result.manifest,
+        };
+      })().finally(() => {
+        inFlightUpdatePromise = null;
+      });
+
+      return inFlightUpdatePromise;
     });
 
     ipcMain.handle('hengam:restart-app', () => {
@@ -289,6 +310,7 @@ if (!gotLock) {
         app.quit();
         return;
       }
+      app.releaseSingleInstanceLock();
       const portableExe = process.env.PORTABLE_EXECUTABLE_FILE;
       if (portableExe && fs.existsSync(portableExe)) {
         app.relaunch({ execPath: portableExe });

@@ -3,6 +3,7 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
+const http = require('http');
 const https = require('https');
 const { spawn } = require('child_process');
 
@@ -20,15 +21,30 @@ function compareSemver(a, b) {
 
 function downloadFile(url, destPath, onProgress, redirectsLeft = 5) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { 'User-Agent': 'Hengam-Updater' } }, (res) => {
+    let settled = false;
+    const finishError = (err) => {
+      if (settled) return;
+      settled = true;
+      fs.unlink(destPath, () => {});
+      reject(err);
+    };
+    const finishOk = (value) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+
+    const client = String(url).startsWith('http:') ? http : https;
+    const req = client.get(url, { headers: { 'User-Agent': 'Hengam-Updater' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
         const nextUrl = new URL(res.headers.location, url).toString();
         res.resume();
+        settled = true;
         return resolve(downloadFile(nextUrl, destPath, onProgress, redirectsLeft - 1));
       }
       if (res.statusCode !== 200) {
         res.resume();
-        return reject(new Error(`HTTP ${res.statusCode}`));
+        return finishError(new Error(`HTTP ${res.statusCode}`));
       }
 
       const totalBytes = parseInt(res.headers['content-length'] || '0', 10) || 0;
@@ -46,7 +62,7 @@ function downloadFile(url, destPath, onProgress, redirectsLeft = 5) {
           if (totalBytes > 0) {
             pct = Math.min(96, Math.round((downloadedBytes / totalBytes) * 96));
           } else if (now - lastEmitAt >= 200) {
-            pct = Math.min(90, Math.max(5, (lastPercent < 0 ? 5 : lastPercent + 3)));
+            pct = Math.min(90, Math.max(5, lastPercent < 0 ? 5 : lastPercent + 3));
           }
           if (pct !== lastPercent && (now - lastEmitAt >= 90 || pct === 96)) {
             lastPercent = pct;
@@ -58,36 +74,33 @@ function downloadFile(url, destPath, onProgress, redirectsLeft = 5) {
 
       res.on('aborted', () => {
         file.destroy();
-        fs.unlink(destPath, () => {});
-        reject(new Error('Download aborted'));
+        finishError(new Error('Download aborted'));
       });
 
       res.on('error', (err) => {
         file.destroy();
-        fs.unlink(destPath, () => {});
-        reject(err);
+        finishError(err);
       });
 
       res.pipe(file);
       file.on('finish', () => {
         file.close(() => {
           if (totalBytes > 0 && downloadedBytes < totalBytes) {
-            fs.unlink(destPath, () => {});
-            return reject(new Error('Incomplete download'));
+            return finishError(new Error('Incomplete download'));
           }
-          resolve(destPath);
+          finishOk(destPath);
         });
       });
       file.on('error', (err) => {
-        fs.unlink(destPath, () => {});
-        reject(err);
+        res.destroy();
+        finishError(err);
       });
     });
 
     req.setTimeout(35000, () => {
       req.destroy(new Error('Download timeout'));
     });
-    req.on('error', reject);
+    req.on('error', finishError);
   });
 }
 
@@ -182,8 +195,68 @@ function extractTarGz(tarGzPath, destDir) {
   }
 }
 
+async function fetchJsonWithTimeout(url, headers = {}, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      cache: 'no-store',
+      headers: {
+        'User-Agent': 'Hengam-Updater',
+        ...headers,
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function fetchManifestFromReleasesApi(cleanRepo) {
+  const rel = await fetchJsonWithTimeout(
+    `https://api.github.com/repos/${cleanRepo}/releases/latest`,
+    { Accept: 'application/vnd.github+json' },
+    10000
+  );
+  if (!rel || !rel.tag_name) return null;
+
+  const version = String(rel.tag_name).replace(/^v/i, '').trim();
+  if (!/^\d+\.\d+\.\d+/.test(version)) return null;
+
+  const assets = Array.isArray(rel.assets) ? rel.assets : [];
+  const manifestAsset = assets.find((a) => a && a.name === 'latest.json' && a.browser_download_url);
+  if (manifestAsset) {
+    const exactManifest = await fetchJsonWithTimeout(manifestAsset.browser_download_url, {}, 10000);
+    if (exactManifest && exactManifest.version) {
+      return exactManifest;
+    }
+  }
+
+  const exeAsset = assets.find(
+    (a) => a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.exe') && a.browser_download_url
+  );
+  const bundleAsset = assets.find(
+    (a) => a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.tar.gz') && a.browser_download_url
+  );
+  if (!exeAsset) return null;
+
+  return {
+    version,
+    releaseDate: rel.published_at ? String(rel.published_at).slice(0, 10) : '',
+    downloadUrl: exeAsset.browser_download_url,
+    bundleUrl: bundleAsset ? bundleAsset.browser_download_url : undefined,
+    notesEn: rel.body || '',
+    notesFa: '',
+    shellVersion: -1,
+  };
+}
+
 async function applyLightweightBundleUpdate(manifest, localShellVersion, dataDir, onProgress) {
-  const tempArchive = path.join(os.tmpdir(), `hengam-app-${manifest.version}.tar.gz`);
+  const tempArchive = path.join(os.tmpdir(), `hengam-app-${manifest.version}-${Date.now()}.tar.gz`);
   const nextDir = path.join(dataDir, 'app-override-next');
   const liveDir = path.join(dataDir, 'app-override');
 
@@ -241,24 +314,53 @@ async function checkAndStageUpdate(
   currentVersion,
   localShellVersion = 1,
   dataDir = os.tmpdir(),
-  onProgress
+  onProgress,
+  options = {}
 ) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const cleanRepo = String(repo || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
     if (!cleanRepo.includes('/')) {
       return { status: 'offline' };
     }
 
-    const manifestUrl = `https://raw.githubusercontent.com/${cleanRepo}/main/latest.json`;
-    const res = await fetch(manifestUrl, { cache: 'no-store', signal: controller.signal });
-    clearTimeout(timeout);
-    if (!res.ok) return { status: 'offline' };
+    const manifestUrl = `https://raw.githubusercontent.com/${cleanRepo}/main/latest.json?t=${Date.now()}`;
+    let manifest = await fetchJsonWithTimeout(manifestUrl, {}, 10000);
 
-    const manifest = await res.json();
+    // Fallback to GitHub Releases API if raw latest.json is unreachable or lagging behind latest release
     if (!manifest || !manifest.version || compareSemver(manifest.version, currentVersion) <= 0) {
+      const apiManifest = await fetchManifestFromReleasesApi(cleanRepo);
+      if (
+        apiManifest &&
+        apiManifest.version &&
+        (!manifest || !manifest.version || compareSemver(apiManifest.version, manifest.version) > 0)
+      ) {
+        manifest = apiManifest;
+      }
+    }
+
+    if (!manifest || !manifest.version) {
+      return { status: 'offline' };
+    }
+
+    if (compareSemver(manifest.version, currentVersion) <= 0) {
       return { status: 'up-to-date', manifest };
+    }
+
+    // Reuse already-staged portable .exe if same version is already ready on disk
+    if (
+      options &&
+      options.stagedVersion &&
+      compareSemver(manifest.version, options.stagedVersion) <= 0 &&
+      options.stagedPath &&
+      fs.existsSync(options.stagedPath)
+    ) {
+      return {
+        status: 'update-available',
+        updateMode: 'full',
+        manifest,
+        stagedPath: options.stagedPath,
+        alreadyStaged: true,
+      };
     }
 
     // 1. Smart fast path: If Electron shell didn't change, download only the ~1.7 MB app bundle
@@ -277,14 +379,14 @@ async function checkAndStageUpdate(
       }
     }
 
-    // 2. Full portable .exe fallback (only when Electron shell / icon changes)
+    // 2. Full portable .exe fallback (when Electron shell / icon changes or bundle update fails)
     if (!manifest.downloadUrl || !process.env.PORTABLE_EXECUTABLE_FILE) {
       onProgress?.({ stage: 'error', version: manifest.version, percent: 0 });
       return { status: 'offline' };
     }
 
     onProgress?.({ stage: 'downloading', version: manifest.version, percent: 0 });
-    const tempExe = path.join(os.tmpdir(), `Hengam-Update-${manifest.version}.exe`);
+    const tempExe = path.join(os.tmpdir(), `Hengam-Update-${manifest.version}-${Date.now()}.exe`);
     await downloadFile(manifest.downloadUrl, tempExe, (pct) => {
       onProgress?.({ stage: 'downloading', version: manifest.version, percent: pct });
     });
@@ -294,7 +396,7 @@ async function checkAndStageUpdate(
     if (manifest.sha256) {
       const actualHash = await computeSha256(tempExe);
       if (actualHash !== manifest.sha256.toLowerCase()) {
-        fs.unlinkSync(tempExe);
+        fs.rmSync(tempExe, { force: true });
         onProgress?.({ stage: 'error', version: manifest.version, percent: 0 });
         return { status: 'offline' };
       }
@@ -309,7 +411,6 @@ async function checkAndStageUpdate(
       stagedPath: tempExe,
     };
   } catch {
-    clearTimeout(timeout);
     onProgress?.({ stage: 'error', version: '', percent: 0 });
     return { status: 'offline' };
   }
@@ -325,9 +426,10 @@ function schedulePortableSwapOnExit(stagedExePath, relaunchAfterSwap = false) {
   const relaunchLine = relaunchAfterSwap ? `start "" "${targetExe}"` : '';
   const scriptContent = [
     '@echo off',
+    'chcp 65001 > nul',
     'set tries=0',
     'timeout /t 2 /nobreak > nul',
-    `:retry`,
+    ':retry',
     `move /y "${stagedExePath}" "${targetExe}" > nul 2>&1`,
     'if errorlevel 1 (',
     '  set /a tries+=1',
@@ -338,7 +440,7 @@ function schedulePortableSwapOnExit(stagedExePath, relaunchAfterSwap = false) {
     'ie4uinit.exe -show > nul 2>&1',
     relaunchLine,
     ':cleanup',
-    `del "%~f0"`,
+    'del "%~f0"',
   ]
     .filter(Boolean)
     .join('\r\n');

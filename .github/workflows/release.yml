@@ -64,7 +64,7 @@ jobs:
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
           npx tsc --noEmit
-          node --check electron/main.cjs electron/preload.cjs electron/updater.cjs
+          node --check electron/main.cjs electron/preload.cjs electron/iconAdapter.cjs electron/updater.cjs
           npm run build:exe
           tar --format=ustar -czf "release/hengam-app-${{ steps.meta.outputs.version }}.tar.gz" -C dist .
           node -e "const u=require('./electron/updater.cjs'), fs=require('fs'), p=require('path'); const tmp=p.join(require('os').tmpdir(),'hengam-ci-check'); u.extractTarGz('release/hengam-app-${{ steps.meta.outputs.version }}.tar.gz', tmp); if(!fs.existsSync(p.join(tmp,'index.html'))) process.exit(1); console.log('Bundle verified cleanly.');"
@@ -109,7 +109,7 @@ jobs:
           TAG="${{ steps.meta.outputs.tag }}"
           EXE="release/Hengam.exe"
           BUNDLE="release/hengam-app-$VER.tar.gz"
-          gh release create "$TAG" "$EXE" "$BUNDLE" --title "Hengam $TAG" --notes "Automated portable + lightweight bundle release $TAG"
+          gh release create "$TAG" "$EXE" "$BUNDLE" "latest.json" --title "Hengam $TAG" --notes "Automated portable + lightweight bundle release $TAG"
 
       - name: Commit updated latest.json
         if: steps.check_tag.outputs.exists == 'false'
@@ -120,6 +120,17 @@ jobs:
           git add latest.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: update latest.json for v${{ steps.meta.outputs.version }}"
-            git pull --rebase origin main
-            git push
+            for i in 1 2 3; do
+              git fetch origin main
+              if ! git rebase -X theirs origin/main; then
+                git rebase --abort || true
+              fi
+              if git push origin HEAD:main; then
+                break
+              fi
+              if [ "$i" -eq 3 ]; then
+                exit 1
+              fi
+              sleep 3
+            done
           fi

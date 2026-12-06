@@ -419,8 +419,16 @@ export default function App() {
     };
   }, [selectedWeatherCity]);
 
+  const canPlaySoundRef = useRef(canPlaySound);
+  useEffect(() => {
+    canPlaySoundRef.current = canPlaySound;
+  }, [canPlaySound]);
+
+  const lastUpdateCheckAtRef = useRef<number>(0);
+
   // Silent Background GitHub Update Check (zero intrusive error popups)
   const runUpdateCheck = useCallback(async (): Promise<UpdateCheckResult> => {
+    lastUpdateCheckAtRef.current = Date.now();
     const res = await checkUpdatesForPlatform(settings.githubRepo);
     const isDesktop = Boolean(
       (window as unknown as { hengamDesktop?: { isDesktop?: boolean } }).hengamDesktop?.isDesktop
@@ -433,12 +441,29 @@ export default function App() {
 
   useEffect(() => {
     if (!settings.autoCheckUpdates) return;
+
     const timer = window.setTimeout(() => {
       runUpdateCheck();
     }, 4500);
     const periodicTimer = window.setInterval(() => {
       runUpdateCheck();
     }, 30 * 60 * 1000);
+
+    const handleOnline = () => {
+      if (Date.now() - lastUpdateCheckAtRef.current >= 2 * 60 * 1000) {
+        runUpdateCheck();
+      }
+    };
+    const handleWakeOrFocus = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() - lastUpdateCheckAtRef.current >= 30 * 60 * 1000) {
+        runUpdateCheck();
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('focus', handleWakeOrFocus);
+    document.addEventListener('visibilitychange', handleWakeOrFocus);
 
     const desktopBridge = (window as unknown as {
       hengamDesktop?: {
@@ -468,17 +493,20 @@ export default function App() {
     const unsubReady = desktopBridge?.onUpdateReady?.((manifest) => {
       setUpdateProgress(null);
       setReadyUpdateManifest(manifest);
-      canPlaySound('update');
+      canPlaySoundRef.current('update');
     });
 
     return () => {
       window.clearTimeout(timer);
       window.clearInterval(periodicTimer);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('focus', handleWakeOrFocus);
+      document.removeEventListener('visibilitychange', handleWakeOrFocus);
       if (clearProgressTimer) window.clearTimeout(clearProgressTimer);
       unsubProgress?.();
       unsubReady?.();
     };
-  }, [canPlaySound, runUpdateCheck, settings.autoCheckUpdates]);
+  }, [runUpdateCheck, settings.autoCheckUpdates]);
 
   // Holiday Eve, Holiday Day, and Event Reminder Scheduler
   useEffect(() => {
