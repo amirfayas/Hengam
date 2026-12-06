@@ -1,4 +1,5 @@
-import { UpdateManifest } from '../types/calendar';
+import { Language, UpdateManifest } from '../types/calendar';
+import { localizeDigits, TRANSLATIONS } from '../i18n/translations';
 
 export const APP_VERSION = '2.0.2';
 
@@ -28,6 +29,28 @@ export interface UpdateCheckResult {
   status: 'up-to-date' | 'update-available' | 'offline';
   currentVersion: string;
   manifest?: UpdateManifest;
+}
+
+export function formatUpdateEtaText(
+  etaSeconds: number | null | undefined,
+  lang: Language
+): string {
+  const t = TRANSLATIONS[lang];
+  if (etaSeconds == null || !Number.isFinite(etaSeconds) || etaSeconds <= 0) {
+    return t.etaCalculating;
+  }
+  const rounded = Math.max(1, Math.round(etaSeconds));
+  if (rounded < 60) {
+    return `${localizeDigits(rounded, lang)} ${t.etaRemainingSeconds}`;
+  }
+  const mins = Math.floor(rounded / 60);
+  const secs = rounded % 60;
+  if (secs === 0 || mins >= 5) {
+    return `${localizeDigits(mins, lang)} ${t.etaRemainingMinutes}`;
+  }
+  return lang === 'fa'
+    ? `${localizeDigits(mins, lang)} د و ${localizeDigits(secs, lang)} ث مانده`
+    : `${mins}m ${secs}s left`;
 }
 
 async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 6000): Promise<T | null> {

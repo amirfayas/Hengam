@@ -445,32 +445,8 @@ export default function App() {
     return res;
   }, [settings.githubRepo]);
 
+  // Always listen for desktop update progress & ready events (both manual and automatic checks)
   useEffect(() => {
-    if (!settings.autoCheckUpdates) return;
-
-    const timer = window.setTimeout(() => {
-      runUpdateCheck();
-    }, 4500);
-    const periodicTimer = window.setInterval(() => {
-      runUpdateCheck();
-    }, 30 * 60 * 1000);
-
-    const handleOnline = () => {
-      if (Date.now() - lastUpdateCheckAtRef.current >= 2 * 60 * 1000) {
-        runUpdateCheck();
-      }
-    };
-    const handleWakeOrFocus = () => {
-      if (document.visibilityState === 'hidden') return;
-      if (Date.now() - lastUpdateCheckAtRef.current >= 30 * 60 * 1000) {
-        runUpdateCheck();
-      }
-    };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('focus', handleWakeOrFocus);
-    document.addEventListener('visibilitychange', handleWakeOrFocus);
-
     const desktopBridge = (window as unknown as {
       hengamDesktop?: {
         onUpdateReady?: (cb: (manifest: UpdateManifest) => void) => () => void;
@@ -497,10 +473,47 @@ export default function App() {
     });
 
     const unsubReady = desktopBridge?.onUpdateReady?.((manifest) => {
+      if (clearProgressTimer) {
+        window.clearTimeout(clearProgressTimer);
+        clearProgressTimer = undefined;
+      }
       setUpdateProgress(null);
       setReadyUpdateManifest(manifest);
       canPlaySoundRef.current('update');
     });
+
+    return () => {
+      if (clearProgressTimer) window.clearTimeout(clearProgressTimer);
+      unsubProgress?.();
+      unsubReady?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!settings.autoCheckUpdates) return;
+
+    const timer = window.setTimeout(() => {
+      runUpdateCheck();
+    }, 4500);
+    const periodicTimer = window.setInterval(() => {
+      runUpdateCheck();
+    }, 30 * 60 * 1000);
+
+    const handleOnline = () => {
+      if (Date.now() - lastUpdateCheckAtRef.current >= 2 * 60 * 1000) {
+        runUpdateCheck();
+      }
+    };
+    const handleWakeOrFocus = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() - lastUpdateCheckAtRef.current >= 30 * 60 * 1000) {
+        runUpdateCheck();
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('focus', handleWakeOrFocus);
+    document.addEventListener('visibilitychange', handleWakeOrFocus);
 
     return () => {
       window.clearTimeout(timer);
@@ -508,9 +521,6 @@ export default function App() {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('focus', handleWakeOrFocus);
       document.removeEventListener('visibilitychange', handleWakeOrFocus);
-      if (clearProgressTimer) window.clearTimeout(clearProgressTimer);
-      unsubProgress?.();
-      unsubReady?.();
     };
   }, [runUpdateCheck, settings.autoCheckUpdates]);
 
@@ -959,6 +969,7 @@ export default function App() {
           })
         }
         onOpenSupport={() => setSupportOpen(true)}
+        updateProgress={updateProgress}
         onUpdateSettings={updateSettings}
         onTestHolidayNotification={triggerPreviewHolidayNotification}
         onCheckUpdates={runUpdateCheck}
@@ -1279,6 +1290,7 @@ export default function App() {
           onOpenConverter={() => setConverterOpen(true)}
           onTestHolidayNotification={triggerPreviewHolidayNotification}
           onPlaySampleSound={() => canPlaySound('add', true)}
+          updateProgress={updateProgress}
           onCheckUpdates={runUpdateCheck}
           onUpdateReadyToRestart={(manifest) => setReadyUpdateManifest(manifest)}
           onClose={() => setSettingsModalState((prev) => ({ ...prev, open: false }))}

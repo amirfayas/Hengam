@@ -5,9 +5,14 @@ import {
   AppSettings,
   CalendarViewMode,
   DynamicThemeId,
+  UpdateProgress,
 } from '../types/calendar';
 import { DYNAMIC_THEME_CATALOG } from '../utils/themes';
-import { getEffectiveAppVersion, UpdateCheckResult } from '../services/updater';
+import {
+  formatUpdateEtaText,
+  getEffectiveAppVersion,
+  UpdateCheckResult,
+} from '../services/updater';
 import { formatJalaliFull } from '../utils/calendars';
 import { localizeDigits, TRANSLATIONS } from '../i18n/translations';
 import {
@@ -43,6 +48,7 @@ interface HamburgerMenuProps {
   onOpenSearch: () => void;
   onOpenBackup: () => void;
   onOpenSupport: () => void;
+  updateProgress: UpdateProgress | null;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onTestHolidayNotification: () => void;
   onCheckUpdates: () => Promise<UpdateCheckResult>;
@@ -63,6 +69,7 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
   onOpenSearch,
   onOpenBackup,
   onOpenSupport,
+  updateProgress,
   onUpdateSettings,
   onTestHolidayNotification,
   onCheckUpdates,
@@ -77,20 +84,25 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
 
   if (!open) return null;
 
+  const isDownloadingUpdate = updateProgress?.stage === 'downloading';
+
   const handleManualUpdateCheck = async () => {
+    if (checking || isDownloadingUpdate) return;
     setChecking(true);
     setCheckStatusText(t.checkingUpdates);
-    const res = await onCheckUpdates();
-    setChecking(false);
-
-    if (res.status === 'up-to-date') {
-      setCheckStatusText(t.upToDate);
-    } else if (res.status === 'offline') {
-      setCheckStatusText(t.offlineMode);
-    } else if (res.status === 'update-available' && res.manifest) {
-      setCheckStatusText(`${t.updateAvailable} (v${localizeDigits(res.manifest.version, lang)})`);
-      onUpdateReadyToRestart(res.manifest);
-      onClose();
+    try {
+      const res = await onCheckUpdates();
+      if (res.status === 'up-to-date') {
+        setCheckStatusText(t.upToDate);
+      } else if (res.status === 'offline') {
+        setCheckStatusText(t.offlineMode);
+      } else if (res.status === 'update-available' && res.manifest) {
+        setCheckStatusText(`${t.updateAvailable} (v${localizeDigits(res.manifest.version, lang)})`);
+        onUpdateReadyToRestart(res.manifest);
+        onClose();
+      }
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -465,18 +477,45 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
         <footer className="relative z-10 mt-auto space-y-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 px-5 py-3.5 text-xs">
           <button
             type="button"
-            disabled={checking}
+            disabled={checking || isDownloadingUpdate}
             onClick={handleManualUpdateCheck}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-80"
           >
-            <RefreshIcon spinning={checking} className="w-4 h-4 text-[var(--accent-primary)]" />
-            <span>{checking ? t.checkingUpdates : t.checkForUpdates}</span>
+            <RefreshIcon
+              spinning={checking || isDownloadingUpdate}
+              className={`w-4 h-4 ${isDownloadingUpdate ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--accent-primary)]'}`}
+            />
+            <span>
+              {isDownloadingUpdate
+                ? `${t.downloadingUpdateTitle} (${localizeDigits(Math.max(0, Math.round(updateProgress.percent)), lang)}%)`
+                : checking
+                ? t.checkingUpdates
+                : t.checkForUpdates}
+            </span>
           </button>
 
-          {checkStatusText && (
-            <div className="text-center text-[11px] font-medium text-[var(--accent-primary)]">
-              {checkStatusText}
+          {isDownloadingUpdate && updateProgress ? (
+            <div className="space-y-1 px-0.5">
+              <progress
+                value={Math.max(2, Math.min(100, Math.round(updateProgress.percent)))}
+                max={100}
+                className="block h-1.5 w-full appearance-none overflow-hidden rounded-full accent-emerald-600 dark:accent-emerald-400 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-[var(--border-hairline)] [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-emerald-500 [&::-webkit-progress-value]:transition-all"
+              />
+              <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] tabular-nums">
+                <span>
+                  {updateProgress.version
+                    ? `v${localizeDigits(updateProgress.version, lang)}`
+                    : t.downloadingUpdateTitle}
+                </span>
+                <span>{formatUpdateEtaText(updateProgress.etaSeconds, lang)}</span>
+              </div>
             </div>
+          ) : (
+            checkStatusText && (
+              <div className="text-center text-[11px] font-medium text-[var(--accent-primary)]">
+                {checkStatusText}
+              </div>
+            )
           )}
 
           <button

@@ -17,6 +17,7 @@ import {
   TRANSLATIONS,
 } from '../i18n/translations';
 import { formatTemperature } from '../services/weather';
+import { formatUpdateEtaText } from '../services/updater';
 import {
   ChevronIcon,
   HamburgerMorphIcon,
@@ -92,6 +93,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   const gregLabel = `${GREGORIAN_MONTHS_SHORT_EN[(gregDateParts[1] || 1) - 1]} ${gregDateParts[2] || 1}, ${gregDateParts[0] || ''}`;
 
   const isDownloadingUpdate = updateProgress?.stage === 'downloading';
+  const downloadingTooltip = isDownloadingUpdate && updateProgress
+    ? `${t.downloadingUpdateTitle}${updateProgress.version ? ` v${localizeDigits(updateProgress.version, lang)}` : ''} · ${localizeDigits(Math.max(0, Math.round(updateProgress.percent)), lang)}% · ${formatUpdateEtaText(updateProgress.etaSeconds, lang)}`
+    : t.updatingInProgress;
 
   const activeDynamicTitle =
     activeTheme in DYNAMIC_THEME_CATALOG
@@ -250,8 +254,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           {isDownloadingUpdate && (
             <span
               role="status"
-              aria-label={t.updatingInProgress}
-              title={t.updatingInProgress}
+              aria-label={downloadingTooltip}
+              title={downloadingTooltip}
               className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10"
             >
               <SpinningGreenUpdateIcon className="w-4 h-4" />

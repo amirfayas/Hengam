@@ -435,6 +435,10 @@ export const TRANSLATIONS = {
     weatherManualCityHint: 'انتخاب شهر از فهرست یا جستجوی هر شهر در جهان (ساعت و هوا هماهنگ می‌شوند)',
     weatherActiveCityLabel: 'شهر فعال کنونی',
     weatherSearchNoResults: 'شهری پیدا نشد یا اتصال برقرار نیست.',
+    downloadingUpdateTitle: 'در حال دریافت به‌روزرسانی',
+    etaCalculating: 'در حال محاسبه زمان...',
+    etaRemainingSeconds: 'ثانیه مانده',
+    etaRemainingMinutes: 'دقیقه مانده',
   },
   en: {
     appName: 'Hengam',
@@ -739,5 +743,9 @@ export const TRANSLATIONS = {
     weatherManualCityHint: 'Pick a preset city or search any city worldwide to sync local clock & weather',
     weatherActiveCityLabel: 'Current Active City',
     weatherSearchNoResults: 'No matching city found or offline.',
+    downloadingUpdateTitle: 'Downloading update',
+    etaCalculating: 'Estimating time...',
+    etaRemainingSeconds: 's left',
+    etaRemainingMinutes: 'm left',
   },
 } as const;

@@ -254,6 +254,9 @@ export interface UpdateProgress {
   stage: 'downloading' | 'done' | 'error';
   version: string;
   percent: number;
+  etaSeconds?: number | null;
+  downloadedBytes?: number;
+  totalBytes?: number;
 }
 
 export interface RescheduleSuggestion {

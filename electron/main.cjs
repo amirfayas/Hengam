@@ -12,6 +12,7 @@ let mainWindow = null;
 let stagedUpdateInfo = null;
 let swapScheduled = false;
 let inFlightUpdatePromise = null;
+let latestUpdateProgress = null;
 
 function getLocalShellVersion() {
   try {
@@ -249,9 +250,13 @@ if (!gotLock) {
 
     ipcMain.handle('hengam:check-update', async (_event, repo) => {
       if (inFlightUpdatePromise) {
+        if (latestUpdateProgress && mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('hengam:update-progress', latestUpdateProgress);
+        }
         return inFlightUpdatePromise;
       }
 
+      latestUpdateProgress = null;
       inFlightUpdatePromise = (async () => {
         const localShellVersion = getLocalShellVersion();
         const dataDir = getPortableDataDir();
@@ -261,6 +266,7 @@ if (!gotLock) {
           localShellVersion,
           dataDir,
           (progress) => {
+            latestUpdateProgress = progress.stage === 'downloading' ? progress : null;
             if (mainWindow && !mainWindow.isDestroyed()) {
               mainWindow.webContents.send('hengam:update-progress', progress);
             }
@@ -298,6 +304,7 @@ if (!gotLock) {
         };
       })().finally(() => {
         inFlightUpdatePromise = null;
+        latestUpdateProgress = null;
       });
 
       return inFlightUpdatePromise;

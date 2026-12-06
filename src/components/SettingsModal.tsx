@@ -9,10 +9,15 @@ import {
   DynamicThemeId,
   LayoutDensity,
   TypographyScale,
+  UpdateProgress,
 } from '../types/calendar';
 import { DYNAMIC_THEME_CATALOG } from '../utils/themes';
 import { CITY_PRESETS, detectCityFromTimezone, searchCityGeocoding } from '../services/weather';
-import { getEffectiveAppVersion, UpdateCheckResult } from '../services/updater';
+import {
+  formatUpdateEtaText,
+  getEffectiveAppVersion,
+  UpdateCheckResult,
+} from '../services/updater';
 import { HengamPersistedState } from '../services/storage';
 import {
   createBackupSnapshot,
@@ -72,6 +77,7 @@ interface SettingsModalProps {
   onOpenConverter: () => void;
   onTestHolidayNotification: () => void;
   onPlaySampleSound: () => void;
+  updateProgress: UpdateProgress | null;
   onCheckUpdates: () => Promise<UpdateCheckResult>;
   onUpdateReadyToRestart: (manifest: NonNullable<UpdateCheckResult['manifest']>) => void;
   onClose: () => void;
@@ -89,6 +95,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenConverter,
   onTestHolidayNotification,
   onPlaySampleSound,
+  updateProgress,
   onCheckUpdates,
   onUpdateReadyToRestart,
   onClose,
@@ -217,18 +224,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
+  const isDownloadingUpdate = updateProgress?.stage === 'downloading';
+
   const handleManualUpdateCheck = async () => {
+    if (checkingUpdates || isDownloadingUpdate) return;
     setCheckingUpdates(true);
     setUpdateMsg(t.checkingUpdates);
-    const res = await onCheckUpdates();
-    setCheckingUpdates(false);
-    if (res.status === 'up-to-date') {
-      setUpdateMsg(t.upToDate);
-    } else if (res.status === 'offline') {
-      setUpdateMsg(t.offlineMode);
-    } else if (res.status === 'update-available' && res.manifest) {
-      setUpdateMsg(`${t.updateAvailable} (v${localizeDigits(res.manifest.version, lang)})`);
-      onUpdateReadyToRestart(res.manifest);
+    try {
+      const res = await onCheckUpdates();
+      if (res.status === 'up-to-date') {
+        setUpdateMsg(t.upToDate);
+      } else if (res.status === 'offline') {
+        setUpdateMsg(t.offlineMode);
+      } else if (res.status === 'update-available' && res.manifest) {
+        setUpdateMsg(`${t.updateAvailable} (v${localizeDigits(res.manifest.version, lang)})`);
+        onUpdateReadyToRestart(res.manifest);
+      }
+    } finally {
+      setCheckingUpdates(false);
     }
   };
 
@@ -1144,21 +1157,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
-                <button
-                  type="button"
-                  disabled={checkingUpdates}
-                  onClick={handleManualUpdateCheck}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-2 font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
-                >
-                  <RefreshIcon spinning={checkingUpdates} className="w-4 h-4 text-[var(--accent-primary)]" />
-                  <span>{checkingUpdates ? t.checkingUpdates : t.checkForUpdates}</span>
-                </button>
+              <div className="space-y-2.5 border-t border-[var(--border-hairline)] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    disabled={checkingUpdates || isDownloadingUpdate}
+                    onClick={handleManualUpdateCheck}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-2 font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-80"
+                  >
+                    <RefreshIcon
+                      spinning={checkingUpdates || isDownloadingUpdate}
+                      className={`w-4 h-4 ${isDownloadingUpdate ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--accent-primary)]'}`}
+                    />
+                    <span>
+                      {isDownloadingUpdate
+                        ? `${t.downloadingUpdateTitle} (${localizeDigits(Math.max(0, Math.round(updateProgress.percent)), lang)}%)`
+                        : checkingUpdates
+                        ? t.checkingUpdates
+                        : t.checkForUpdates}
+                    </span>
+                  </button>
 
-                {updateMsg && (
-                  <span className="text-xs font-medium text-[var(--accent-primary)]">
-                    {updateMsg}
-                  </span>
+                  {!isDownloadingUpdate && updateMsg && (
+                    <span className="text-xs font-medium text-[var(--accent-primary)]">
+                      {updateMsg}
+                    </span>
+                  )}
+                </div>
+
+                {isDownloadingUpdate && updateProgress && (
+                  <div className="space-y-1 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-3.5 py-2.5">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-primary)] tabular-nums">
+                      <span>
+                        {t.downloadingUpdateTitle}
+                        {updateProgress.version
+                          ? ` v${localizeDigits(updateProgress.version, lang)}`
+                          : ''}
+                      </span>
+                      <span className="text-[10.5px] text-[var(--text-secondary)]">
+                        {localizeDigits(Math.max(0, Math.round(updateProgress.percent)), lang)}% ·{' '}
+                        {formatUpdateEtaText(updateProgress.etaSeconds, lang)}
+                      </span>
+                    </div>
+                    <progress
+                      value={Math.max(2, Math.min(100, Math.round(updateProgress.percent)))}
+                      max={100}
+                      className="block h-1.5 w-full appearance-none overflow-hidden rounded-full accent-emerald-600 dark:accent-emerald-400 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-[var(--border-hairline)] [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-emerald-500 [&::-webkit-progress-value]:transition-all"
+                    />
+                  </div>
                 )}
               </div>
             </>

@@ -48,6 +48,7 @@ function downloadFile(url, destPath, onProgress, redirectsLeft = 5) {
       }
 
       const totalBytes = parseInt(res.headers['content-length'] || '0', 10) || 0;
+      const startedAt = Date.now();
       let downloadedBytes = 0;
       let lastPercent = -1;
       let lastEmitAt = 0;
@@ -64,10 +65,25 @@ function downloadFile(url, destPath, onProgress, redirectsLeft = 5) {
           } else if (now - lastEmitAt >= 200) {
             pct = Math.min(90, Math.max(5, lastPercent < 0 ? 5 : lastPercent + 3));
           }
-          if (pct !== lastPercent && (now - lastEmitAt >= 90 || pct === 96)) {
+
+          let etaSeconds = null;
+          const elapsedSec = (now - startedAt) / 1000;
+          if (totalBytes > 0 && elapsedSec >= 0.7 && downloadedBytes >= 16384) {
+            const bytesPerSec = downloadedBytes / elapsedSec;
+            if (bytesPerSec > 0) {
+              etaSeconds = Math.max(1, Math.round((totalBytes - downloadedBytes) / bytesPerSec));
+            }
+          }
+
+          if (pct !== lastPercent || now - lastEmitAt >= 300 || pct === 96) {
             lastPercent = pct;
             lastEmitAt = now;
-            onProgress(pct);
+            onProgress({
+              percent: pct,
+              etaSeconds,
+              downloadedBytes,
+              totalBytes,
+            });
           }
         }
       });
@@ -261,12 +277,19 @@ async function applyLightweightBundleUpdate(manifest, localShellVersion, dataDir
   const liveDir = path.join(dataDir, 'app-override');
 
   try {
-    onProgress?.({ stage: 'downloading', version: manifest.version, percent: 0 });
-    await downloadFile(manifest.bundleUrl, tempArchive, (pct) => {
-      onProgress?.({ stage: 'downloading', version: manifest.version, percent: pct });
+    onProgress?.({ stage: 'downloading', version: manifest.version, percent: 0, etaSeconds: null });
+    await downloadFile(manifest.bundleUrl, tempArchive, (info) => {
+      onProgress?.({
+        stage: 'downloading',
+        version: manifest.version,
+        percent: info.percent,
+        etaSeconds: info.etaSeconds,
+        downloadedBytes: info.downloadedBytes,
+        totalBytes: info.totalBytes,
+      });
     });
 
-    onProgress?.({ stage: 'downloading', version: manifest.version, percent: 97 });
+    onProgress?.({ stage: 'downloading', version: manifest.version, percent: 97, etaSeconds: 1 });
 
     if (manifest.bundleSha256) {
       const actualHash = await computeSha256(tempArchive);
@@ -385,13 +408,20 @@ async function checkAndStageUpdate(
       return { status: 'offline' };
     }
 
-    onProgress?.({ stage: 'downloading', version: manifest.version, percent: 0 });
+    onProgress?.({ stage: 'downloading', version: manifest.version, percent: 0, etaSeconds: null });
     const tempExe = path.join(os.tmpdir(), `Hengam-Update-${manifest.version}-${Date.now()}.exe`);
-    await downloadFile(manifest.downloadUrl, tempExe, (pct) => {
-      onProgress?.({ stage: 'downloading', version: manifest.version, percent: pct });
+    await downloadFile(manifest.downloadUrl, tempExe, (info) => {
+      onProgress?.({
+        stage: 'downloading',
+        version: manifest.version,
+        percent: info.percent,
+        etaSeconds: info.etaSeconds,
+        downloadedBytes: info.downloadedBytes,
+        totalBytes: info.totalBytes,
+      });
     });
 
-    onProgress?.({ stage: 'downloading', version: manifest.version, percent: 98 });
+    onProgress?.({ stage: 'downloading', version: manifest.version, percent: 98, etaSeconds: 1 });
 
     if (manifest.sha256) {
       const actualHash = await computeSha256(tempExe);
