@@ -1,11 +1,11 @@
 {
-  "version": "1.0.6",
-  "releaseDate": "2026-12-04",
-  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v1.0.6/Hengam.exe",
-  "sha256": "bc95d21d072b0a96470af1af625920648cca5a0d183665d13acde01793415f37",
-  "notesFa": "• نمایش کادر ظریف و غیرمزاحم پیشرفت به‌روزرسانی در پایین برنامه همراه با آیکون چرخان و درصد دقیق دانلود\n• کارت مربعی نمای امروز، مبدل تاریخ سه‌گانه و سخن روز بزرگان",
-  "notesEn": "• Added subtle unobtrusive bottom update progress bar with rotating sync icon and real-time download percentage\n• Today Hero square card, 3-way Date Converter, and Daily Quote",
-  "shellVersion": 3,
-  "bundleUrl": "https://github.com/amirfayas/Hengam/releases/download/v1.0.6/hengam-app-1.0.6.tar.gz",
-  "bundleSha256": "c53e681461281b792dbb2433da51b23b1cf88ae43ce717dc774196449cefe5df"
+  "version": "2.0.1",
+  "releaseDate": "2026-12-06",
+  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.1/Hengam.exe",
+  "sha256": "398e36e38737f7a7a49e17a9e17e81ee2959ba1172d7e31a20fa271a9b6f10ea",
+  "notesFa": "• رفع مشکل عدم انتشار خودکار مانیفست آپدیت در مخزن و افزودن بررسی پشتیبان از طریق Releases API برای به‌روزرسانی مطمئن\n• پایدارسازی تایمر بررسی آپدیت، بررسی خودکار هنگام اتصال مجدد به اینترنت یا بازگشت از حالت خواب ویندوز، و جلوگیری از دانلود تکراری\n• همراه با تمام امکانات نسخه ۲.۰ (کارت برگ کاغذی امروز، پاپ‌اور کلیک روی روزها، تم‌های هوشمند و ماشین زمان)",
+  "notesEn": "• Fixed stale update manifest sync in CI and added GitHub Releases API fallback for reliable automatic updates\n• Stabilized update polling listeners, added online/wake re-checks, prevented duplicate staged downloads, and fixed Windows relaunch lock race\n• Includes all v2.0 features (square paper-leaf Today card, day-click popover leaf, smart auto-blended themes, and Time Travel)",
+  "shellVersion": 5,
+  "bundleUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.1/hengam-app-2.0.1.tar.gz",
+  "bundleSha256": "807ca675f5ceffddf40365f5950722f49b69abf4aea5448bf373114f72eae303"
 }
