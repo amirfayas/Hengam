@@ -6,14 +6,35 @@ export const CITY_PRESETS: CityPreset[] = [
   { id: 'isfahan', nameFa: 'اصفهان', nameEn: 'Isfahan', lat: 32.6539, lon: 51.666, timezone: 'Asia/Tehran' },
   { id: 'shiraz', nameFa: 'شیراز', nameEn: 'Shiraz', lat: 29.5926, lon: 52.5836, timezone: 'Asia/Tehran' },
   { id: 'tabriz', nameFa: 'تبریز', nameEn: 'Tabriz', lat: 38.0962, lon: 46.2738, timezone: 'Asia/Tehran' },
+  { id: 'karaj', nameFa: 'کرج', nameEn: 'Karaj', lat: 35.8327, lon: 50.9915, timezone: 'Asia/Tehran' },
+  { id: 'ahvaz', nameFa: 'اهواز', nameEn: 'Ahvaz', lat: 31.3183, lon: 48.6706, timezone: 'Asia/Tehran' },
+  { id: 'qom', nameFa: 'قم', nameEn: 'Qom', lat: 34.6416, lon: 50.8746, timezone: 'Asia/Tehran' },
+  { id: 'rasht', nameFa: 'رشت', nameEn: 'Rasht', lat: 37.2808, lon: 49.5832, timezone: 'Asia/Tehran' },
+  { id: 'kerman', nameFa: 'کرمان', nameEn: 'Kerman', lat: 30.2839, lon: 57.0834, timezone: 'Asia/Tehran' },
+  { id: 'yazd', nameFa: 'یزد', nameEn: 'Yazd', lat: 31.8974, lon: 54.3569, timezone: 'Asia/Tehran' },
+  { id: 'urmia', nameFa: 'ارومیه', nameEn: 'Urmia', lat: 37.5527, lon: 45.0761, timezone: 'Asia/Tehran' },
+  { id: 'bandar-abbas', nameFa: 'بندرعباس', nameEn: 'Bandar Abbas', lat: 27.1865, lon: 56.2808, timezone: 'Asia/Tehran' },
+  { id: 'sari', nameFa: 'ساری', nameEn: 'Sari', lat: 36.5633, lon: 53.0601, timezone: 'Asia/Tehran' },
+  { id: 'hamedan', nameFa: 'همدان', nameEn: 'Hamedan', lat: 34.7982, lon: 48.5146, timezone: 'Asia/Tehran' },
+  { id: 'kish', nameFa: 'کیش', nameEn: 'Kish Island', lat: 26.5578, lon: 53.9802, timezone: 'Asia/Tehran' },
   { id: 'los-angeles', nameFa: 'لس‌آنجلس', nameEn: 'Los Angeles', lat: 34.0522, lon: -118.2437, timezone: 'America/Los_Angeles' },
   { id: 'new-york', nameFa: 'نیویورک', nameEn: 'New York', lat: 40.7128, lon: -74.006, timezone: 'America/New_York' },
   { id: 'toronto', nameFa: 'تورنتو', nameEn: 'Toronto', lat: 43.6532, lon: -79.3832, timezone: 'America/Toronto' },
+  { id: 'vancouver', nameFa: 'ونکوور', nameEn: 'Vancouver', lat: 49.2827, lon: -123.1207, timezone: 'America/Vancouver' },
   { id: 'london', nameFa: 'لندن', nameEn: 'London', lat: 51.5072, lon: -0.1276, timezone: 'Europe/London' },
+  { id: 'paris', nameFa: 'پاریس', nameEn: 'Paris', lat: 48.8566, lon: 2.3522, timezone: 'Europe/Paris' },
+  { id: 'berlin', nameFa: 'برلین', nameEn: 'Berlin', lat: 52.52, lon: 13.405, timezone: 'Europe/Berlin' },
+  { id: 'istanbul', nameFa: 'استانبول', nameEn: 'Istanbul', lat: 41.0082, lon: 28.9784, timezone: 'Europe/Istanbul' },
   { id: 'dubai', nameFa: 'دبی', nameEn: 'Dubai', lat: 25.2048, lon: 55.2708, timezone: 'Asia/Dubai' },
+  { id: 'tokyo', nameFa: 'توکیو', nameEn: 'Tokyo', lat: 35.6762, lon: 139.6503, timezone: 'Asia/Tokyo' },
+  { id: 'sydney', nameFa: 'سیدنی', nameEn: 'Sydney', lat: -33.8688, lon: 151.2093, timezone: 'Australia/Sydney' },
 ];
 
 const WEATHER_CACHE_KEY = 'hengam_weather_cache_v1';
+
+function getCityCacheKey(cityId: string): string {
+  return `hengam_weather_cache_v2_${cityId}`;
+}
 
 function mapWmoCodeToCondition(code: number, isDay: boolean): WeatherCondition {
   if (code === 0) return isDay ? 'clear-day' : 'clear-night';
@@ -26,11 +47,24 @@ function mapWmoCodeToCondition(code: number, isDay: boolean): WeatherCondition {
   return 'partly-cloudy';
 }
 
-export function getCachedWeather(): WeatherData | null {
+export function getCachedWeather(cityId?: string): WeatherData | null {
   try {
+    if (cityId) {
+      const perCityRaw = localStorage.getItem(getCityCacheKey(cityId));
+      if (perCityRaw) {
+        const parsed = JSON.parse(perCityRaw) as WeatherData;
+        return { ...parsed, isCached: true };
+      }
+    }
     const raw = localStorage.getItem(WEATHER_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as WeatherData;
+    if (cityId && parsed.cityEn) {
+      const preset = CITY_PRESETS.find((c) => c.id === cityId);
+      if (preset && preset.nameEn !== parsed.cityEn) {
+        return null;
+      }
+    }
     return { ...parsed, isCached: true };
   } catch {
     return null;
@@ -66,16 +100,17 @@ export async function fetchWeatherForCity(city: CityPreset): Promise<WeatherData
       isCached: false,
     };
     localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(data));
+    localStorage.setItem(getCityCacheKey(city.id), JSON.stringify(data));
     return data;
   } catch {
-    return getCachedWeather();
+    return getCachedWeather(city.id);
   }
 }
 
 export async function searchCityGeocoding(query: string): Promise<CityPreset[]> {
   if (!query.trim()) return [];
   try {
-    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=5&language=en&format=json`;
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=6&language=en&format=json`;
     const res = await fetch(url);
     if (!res.ok) return [];
     const data = await res.json();

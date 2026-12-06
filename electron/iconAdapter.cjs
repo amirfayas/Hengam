@@ -60,12 +60,13 @@ function generateThemeIconPngBuffer(themeId, size = 64) {
   const ringRgb = hexToRgb(palette.ring);
   const accRgb = hexToRgb(palette.accent);
   const badgeRgb = hexToRgb(palette.badge);
+  const paperRgb = [252, 248, 240];
+  const inkRgb = [24, 38, 64];
 
   const stride = size * 4 + 1;
   const raw = Buffer.alloc(stride * size);
   const cx = (size - 1) / 2;
   const cy = (size - 1) / 2;
-  const radius = size * 0.44;
   const cornerR = size * 0.22;
 
   const setPixel = (x, y, r, g, b, a = 255) => {
@@ -80,8 +81,8 @@ function generateThemeIconPngBuffer(themeId, size = 64) {
   for (let y = 0; y < size; y += 1) {
     raw[y * stride] = 0; // filter type 0
     for (let x = 0; x < size; x += 1) {
-      // Rounded square mask
-      const margin = 3;
+      // Rounded squircle mask
+      const margin = 2;
       const rx = Math.max(0, Math.abs(x - cx) - (size / 2 - margin - cornerR));
       const ry = Math.max(0, Math.abs(y - cy) - (size / 2 - margin - cornerR));
       const cornerDist = Math.hypot(rx, ry);
@@ -90,31 +91,61 @@ function generateThemeIconPngBuffer(themeId, size = 64) {
         continue;
       }
 
-      const d = Math.hypot(x - cx, y - cy);
-      // Outer theme ring
-      if (d <= radius && d >= radius - size * 0.085) {
-        setPixel(x, y, ringRgb[0], ringRgb[1], ringRgb[2], 255);
-      } else {
-        setPixel(x, y, bgRgb[0], bgRgb[1], bgRgb[2], 255);
+      // Base themed squircle plate
+      setPixel(x, y, bgRgb[0], bgRgb[1], bgRgb[2], 255);
+
+      // Centered cream paper-leaf card inside squircle
+      const leafHalfW = size * 0.31;
+      const leafHalfH = size * 0.31;
+      const leafCy = cy + size * 0.02;
+      const leafCorner = size * 0.08;
+      const lrx = Math.max(0, Math.abs(x - cx) - (leafHalfW - leafCorner));
+      const lry = Math.max(0, Math.abs(y - leafCy) - (leafHalfH - leafCorner));
+      const inLeaf = Math.hypot(lrx, lry) <= leafCorner;
+
+      if (inLeaf) {
+        if (y <= leafCy - leafHalfH + size * 0.14) {
+          // Top header strip tinted by theme ring/badge
+          setPixel(x, y, ringRgb[0], ringRgb[1], ringRgb[2], 255);
+        } else {
+          setPixel(x, y, paperRgb[0], paperRgb[1], paperRgb[2], 255);
+        }
       }
 
-      // Clock hands inside dial
-      const inVerticalHand = Math.abs(x - cx) <= 1.6 && y >= cy - size * 0.22 && y <= cy + 1.5;
-      const dxDiag = x - cx;
-      const dyDiag = y - cy;
-      const proj = dxDiag * 0.86 + dyDiag * 0.5;
-      const perp = Math.abs(-dxDiag * 0.5 + dyDiag * 0.86);
-      const inMinuteHand = proj >= 0 && proj <= size * 0.2 && perp <= 1.5;
-
-      if (inVerticalHand || inMinuteHand || d <= 2.8) {
-        setPixel(x, y, accRgb[0], accRgb[1], accRgb[2], 255);
-      }
-
-      // Seasonal/event corner jewel dot at top-right
-      const bx = size * 0.78;
-      const by = size * 0.22;
-      if (Math.hypot(x - bx, y - by) <= size * 0.11) {
+      // Dual gold binder pins at top of paper leaf
+      const pinLeft = Math.abs(x - (cx - size * 0.14)) <= size * 0.032 && y >= leafCy - leafHalfH - size * 0.05 && y <= leafCy - leafHalfH + size * 0.06;
+      const pinRight = Math.abs(x - (cx + size * 0.14)) <= size * 0.032 && y >= leafCy - leafHalfH - size * 0.05 && y <= leafCy - leafHalfH + size * 0.06;
+      if (pinLeft || pinRight) {
         setPixel(x, y, badgeRgb[0], badgeRgb[1], badgeRgb[2], 255);
+      }
+
+      // Clock dial centered on cream leaf
+      const dialCy = leafCy + size * 0.07;
+      const d = Math.hypot(x - cx, y - dialCy);
+      const dialR = size * 0.16;
+      if (inLeaf && d <= dialR && d >= dialR - size * 0.036) {
+        setPixel(x, y, ringRgb[0], ringRgb[1], ringRgb[2], 255);
+      }
+
+      const dx = x - cx;
+      const dy = y - dialCy;
+      const inHourHand =
+        dx * -0.78 + dy * -0.62 >= 0 &&
+        dx * -0.78 + dy * -0.62 <= size * 0.085 &&
+        Math.abs(-dx * 0.62 + dy * -0.78) <= 1.25;
+      const inMinuteHand =
+        dx * 0.86 + dy * -0.5 >= 0 &&
+        dx * 0.86 + dy * -0.5 <= size * 0.115 &&
+        Math.abs(-dx * 0.5 + dy * -0.86) <= 1.1;
+
+      if (inHourHand) {
+        setPixel(x, y, inkRgb[0], inkRgb[1], inkRgb[2], 255);
+      }
+      if (inMinuteHand) {
+        setPixel(x, y, badgeRgb[0], badgeRgb[1], badgeRgb[2], 255);
+      }
+      if (d <= 2.2) {
+        setPixel(x, y, accRgb[0] === 255 ? ringRgb[0] : accRgb[0], accRgb[1] === 255 ? ringRgb[1] : accRgb[1], accRgb[2] === 255 ? ringRgb[2] : accRgb[2], 255);
       }
     }
   }

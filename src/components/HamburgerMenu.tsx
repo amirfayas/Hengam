@@ -23,6 +23,7 @@ import {
   MoonFocusIcon,
   RefreshIcon,
   SearchIcon,
+  SupportHeartIcon,
   ThemeEmblemIcon,
   TimeTravelIcon,
   VolumeIcon,
@@ -41,6 +42,7 @@ interface HamburgerMenuProps {
   onOpenTimeTravel: () => void;
   onOpenSearch: () => void;
   onOpenBackup: () => void;
+  onOpenSupport: () => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onTestHolidayNotification: () => void;
   onCheckUpdates: () => Promise<UpdateCheckResult>;
@@ -60,6 +62,7 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
   onOpenTimeTravel,
   onOpenSearch,
   onOpenBackup,
+  onOpenSupport,
   onUpdateSettings,
   onTestHolidayNotification,
   onCheckUpdates,
@@ -458,8 +461,8 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
           </section>
         </div>
 
-        {/* Strict Hamburger Menu Footer: (1) Check for New Version, (2) Current Version, (3) Creator Credit */}
-        <footer className="relative z-10 mt-auto space-y-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 px-5 py-3.5 text-xs">
+        {/* Strict Hamburger Menu Footer: Check for Updates, Support Creator, Current Version, Creator Credit */}
+        <footer className="relative z-10 mt-auto space-y-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 px-5 py-3.5 text-xs">
           <button
             type="button"
             disabled={checking}
@@ -476,7 +479,19 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenSupport();
+            }}
+            className="group flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 font-semibold text-[var(--text-primary)] transition-colors hover:border-rose-500/45 hover:bg-rose-500/[0.13]"
+          >
+            <SupportHeartIcon className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+            <span>{t.supportCreatorBtn}</span>
+          </button>
+
+          <div className="flex items-center justify-between pt-0.5 text-[11px] text-[var(--text-secondary)]">
             <span>
               {t.versionLabel}:{' '}
               <strong className="font-mono-tabular text-[var(--text-primary)]">

@@ -11,7 +11,7 @@ import {
   TypographyScale,
 } from '../types/calendar';
 import { DYNAMIC_THEME_CATALOG } from '../utils/themes';
-import { CITY_PRESETS, searchCityGeocoding } from '../services/weather';
+import { CITY_PRESETS, detectCityFromTimezone, searchCityGeocoding } from '../services/weather';
 import { getEffectiveAppVersion, UpdateCheckResult } from '../services/updater';
 import { HengamPersistedState } from '../services/storage';
 import {
@@ -99,6 +99,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [cityQuery, setCityQuery] = useState('');
   const [cityResults, setCityResults] = useState<CityPreset[]>([]);
+  const [searchingCity, setSearchingCity] = useState(false);
+  const [citySearchAttempted, setCitySearchAttempted] = useState(false);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [updateMsg, setUpdateMsg] = useState<string | null>(null);
 
@@ -203,8 +205,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleCitySearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await searchCityGeocoding(cityQuery);
-    setCityResults(res);
+    if (!cityQuery.trim()) return;
+    setSearchingCity(true);
+    setCitySearchAttempted(false);
+    try {
+      const res = await searchCityGeocoding(cityQuery);
+      setCityResults(res);
+      setCitySearchAttempted(true);
+    } finally {
+      setSearchingCity(false);
+    }
   };
 
   const handleManualUpdateCheck = async () => {
@@ -756,34 +766,81 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
 
-              <label className="flex items-center justify-between gap-4 cursor-pointer">
-                <span className="font-medium text-[var(--text-primary)]">{t.weatherAutoLabel}</span>
-                <input
-                  type="checkbox"
-                  checked={settings.weatherAutoDetect}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      weatherAutoDetect: e.target.checked,
-                      customWeatherCity: undefined,
-                    })
-                  }
-                  className="h-4 w-4 accent-[var(--accent-primary)]"
-                />
-              </label>
+              <div className="space-y-3 border-t border-[var(--border-hairline)] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-medium text-[var(--text-primary)]">{t.weatherCityLabel}</span>
+                  <div className="flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({
+                          weatherAutoDetect: true,
+                          customWeatherCity: undefined,
+                        })
+                      }
+                      className={`rounded-md px-3 py-1 transition-colors ${
+                        settings.weatherAutoDetect
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-sm'
+                          : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {t.weatherModeAuto}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({
+                          weatherAutoDetect: false,
+                        })
+                      }
+                      className={`rounded-md px-3 py-1 transition-colors ${
+                        !settings.weatherAutoDetect
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-sm'
+                          : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {t.weatherModeManual}
+                    </button>
+                  </div>
+                </div>
 
-              {!settings.weatherAutoDetect && (
+                {/* Visible Manual City Selector & Global Search */}
                 <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
-                  <div className="font-medium text-[var(--text-primary)]">{t.weatherCityLabel}</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="text-[var(--text-muted)]">{t.weatherManualCityHint}</span>
+                    {settings.customWeatherCity && !settings.weatherAutoDetect && (
+                      <span className="font-semibold text-[var(--accent-primary)]">
+                        {t.weatherActiveCityLabel}:{' '}
+                        {lang === 'fa'
+                          ? settings.customWeatherCity.nameFa
+                          : settings.customWeatherCity.nameEn}
+                      </span>
+                    )}
+                  </div>
+
                   <select
-                    value={settings.weatherCityId}
+                    value={
+                      settings.weatherAutoDetect
+                        ? detectCityFromTimezone(detectedTimezone).id
+                        : settings.customWeatherCity?.id || settings.weatherCityId
+                    }
                     onChange={(e) =>
                       onUpdateSettings({
+                        weatherAutoDetect: false,
                         weatherCityId: e.target.value,
                         customWeatherCity: undefined,
                       })
                     }
-                    className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                    className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
                   >
+                    {settings.customWeatherCity &&
+                      !CITY_PRESETS.some((c) => c.id === settings.customWeatherCity?.id) && (
+                        <option value={settings.customWeatherCity.id}>
+                          {lang === 'fa'
+                            ? settings.customWeatherCity.nameFa
+                            : settings.customWeatherCity.nameEn}
+                        </option>
+                      )}
                     {CITY_PRESETS.map((c) => (
                       <option key={c.id} value={c.id}>
                         {lang === 'fa' ? c.nameFa : c.nameEn}
@@ -795,38 +852,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <input
                       type="text"
                       value={cityQuery}
-                      onChange={(e) => setCityQuery(e.target.value)}
-                      placeholder={lang === 'fa' ? 'جستجوی نام هر شهر در جهان...' : 'Search any city...'}
-                      className="min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+                      onChange={(e) => {
+                        setCityQuery(e.target.value);
+                        if (citySearchAttempted) setCitySearchAttempted(false);
+                      }}
+                      placeholder={lang === 'fa' ? 'جستجوی نام هر شهر در جهان (مثلاً پاریس، شیراز، برلین)...' : 'Search any city worldwide...'}
+                      className="min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
                     />
                     <button
                       type="submit"
-                      className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-[var(--accent-contrast)]"
+                      disabled={searchingCity}
+                      className="rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-contrast)] disabled:opacity-60 whitespace-nowrap"
                     >
-                      {lang === 'fa' ? 'جستجو' : 'Find'}
+                      {searchingCity ? '...' : lang === 'fa' ? 'جستجو' : 'Find'}
                     </button>
                   </form>
 
                   {cityResults.length > 0 && (
-                    <div className="space-y-1">
+                    <div className="divide-y divide-[var(--border-hairline)] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                       {cityResults.map((c) => (
                         <button
                           key={c.id}
                           type="button"
                           onClick={() => {
-                            onUpdateSettings({ customWeatherCity: c, weatherCityId: c.id });
+                            onUpdateSettings({
+                              weatherAutoDetect: false,
+                              customWeatherCity: c,
+                              weatherCityId: c.id,
+                            });
                             setCityResults([]);
                             setCityQuery('');
+                            setCitySearchAttempted(false);
                           }}
-                          className="block w-full rounded-md px-2.5 py-1.5 text-start text-xs hover:bg-[var(--bg-subtle)]"
+                          className="flex w-full items-center justify-between px-3 py-2 text-start text-xs text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                         >
-                          {c.nameEn}
+                          <span className="font-medium">{c.nameEn}</span>
+                          <span className="text-[11px] font-mono-tabular text-[var(--text-muted)]">
+                            {c.timezone}
+                          </span>
                         </button>
                       ))}
                     </div>
                   )}
+
+                  {citySearchAttempted && cityResults.length === 0 && (
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      {t.weatherSearchNoResults}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </>
           )}
 

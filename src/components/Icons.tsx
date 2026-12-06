@@ -7,10 +7,14 @@ interface IconProps {
 
 export const HengamLogoMark: React.FC<IconProps> = ({ className = 'w-7 h-7' }) => (
   <svg viewBox="0 0 40 40" fill="none" className={className} aria-hidden="true">
-    <rect x="2" y="2" width="36" height="36" rx="10" stroke="currentColor" strokeWidth="1.6" strokeOpacity="0.22" />
-    <circle cx="20" cy="20" r="10.5" stroke="currentColor" strokeWidth="1.75" />
-    <path d="M20 13.5V20L24.5 22.8" stroke="var(--accent-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="20" cy="7.2" r="1.4" fill="var(--accent-primary)" />
+    <rect x="2" y="2" width="36" height="36" rx="9.5" fill="#162640" />
+    <rect x="7.5" y="8" width="25" height="25.5" rx="4.5" fill="#FAF6EC" />
+    <path d="M7.5 12.5C7.5 10.0147 9.51472 8 12 8H28C30.4853 8 32.5 10.0147 32.5 12.5V14.5H7.5V12.5Z" fill="#C82333" />
+    <rect x="13" y="5.5" width="2.6" height="5.5" rx="1.3" fill="#EAB308" />
+    <rect x="24.4" y="5.5" width="2.6" height="5.5" rx="1.3" fill="#EAB308" />
+    <circle cx="20" cy="23.5" r="6.4" stroke="#0F766E" strokeWidth="1.7" />
+    <path d="M17.3 21.3L20 23.5L23.5 21.4" stroke="#D97706" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="20" cy="23.5" r="1.25" fill="#C82333" />
   </svg>
 );
 
@@ -722,3 +726,71 @@ export const ThemeEmblemIcon: React.FC<IconProps & { theme: ActiveThemeId }> = (
       return null;
   }
 };
+
+export const SupportHeartIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+    <path
+      d="M12 20.3C12 20.3 4.2 15.2 4.2 9.4C4.2 6.8 6.2 4.8 8.7 4.8C10.2 4.8 11.4 5.6 12 6.7C12.6 5.6 13.8 4.8 15.3 4.8C17.8 4.8 19.8 6.8 19.8 9.4C19.8 15.2 12 20.3 12 20.3Z"
+      fill="#E11D48"
+      fillOpacity="0.18"
+      stroke="#E11D48"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M9 9.5C9 8.4 9.8 7.7 10.7 7.7"
+      stroke="#FB7185"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+export const TetherIcon: React.FC<IconProps> = ({ className = 'w-7 h-7' }) => (
+  <svg viewBox="0 0 36 36" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+    <circle cx="18" cy="18" r="16" fill="#26A17B" />
+    <circle cx="18" cy="18" r="14.2" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="1" />
+    <path
+      d="M11 10.2H25V13.4H19.7V16.1C23.1 16.3 25.6 17 25.6 18C25.6 19 23.1 19.7 19.7 19.9V26.2H16.3V19.9C12.9 19.7 10.4 19 10.4 18C10.4 17 12.9 16.3 16.3 16.1V13.4H11V10.2Z"
+      fill="#FFFFFF"
+    />
+    <ellipse cx="18" cy="18" rx="6.2" ry="1.15" fill="#26A17B" fillOpacity="0.95" />
+    <path
+      d="M12.2 17.9C13.6 18.5 15.7 18.8 18 18.8C20.3 18.8 22.4 18.5 23.8 17.9"
+      stroke="#FFFFFF"
+      strokeWidth="1.1"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+export const TronIcon: React.FC<IconProps> = ({ className = 'w-7 h-7' }) => (
+  <svg viewBox="0 0 36 36" fill="none" className={`hengam-symbol-icon ${className}`} aria-hidden="true">
+    <circle cx="18" cy="18" r="16" fill="#EB0029" />
+    <circle cx="18" cy="18" r="14.2" stroke="#FFFFFF" strokeOpacity="0.2" strokeWidth="1" />
+    <path
+      d="M9.6 11.4L26.2 14.3L16.3 26.8L9.6 11.4Z"
+      stroke="#FFFFFF"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M9.6 11.4L18.6 16.9L26.2 14.3M18.6 16.9L16.3 26.8M22.7 11.8L26.2 14.3L18.6 16.9L22.7 11.8Z"
+      stroke="#FFFFFF"
+      strokeWidth="1.35"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const CopyIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+    <rect x="7" y="7" width="9.5" height="9.5" rx="2" stroke="currentColor" strokeWidth="1.6" />
+    <path
+      d="M13 7V5.2C13 4.26 12.24 3.5 11.3 3.5H5.2C4.26 3.5 3.5 4.26 3.5 5.2V11.3C3.5 12.24 4.26 13 5.2 13H7"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
+  </svg>
+);

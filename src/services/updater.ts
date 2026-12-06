@@ -1,6 +1,6 @@
 import { UpdateManifest } from '../types/calendar';
 
-export const APP_VERSION = '2.0.1';
+export const APP_VERSION = '2.0.2';
 
 export function getEffectiveAppVersion(): string {
   if (typeof window !== 'undefined') {

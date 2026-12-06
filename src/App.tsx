@@ -83,6 +83,7 @@ import { DateConverterModal } from './components/DateConverterModal';
 import { TimeTravelModal } from './components/TimeTravelModal';
 import { NotificationCenter } from './components/NotificationCenter';
 import { RestartUpdateModal } from './components/RestartUpdateModal';
+import { SupportModal } from './components/SupportModal';
 import { FestiveAtmosphere } from './components/FestiveAtmosphere';
 
 function pad2(n: number): string {
@@ -170,7 +171,9 @@ export default function App() {
   const [dayPopoverIso, setDayPopoverIso] = useState<string | null>(null);
 
   const [quickAddText, setQuickAddText] = useState('');
-  const [weather, setWeather] = useState<WeatherData | null>(() => getCachedWeather());
+  const [weather, setWeather] = useState<WeatherData | null>(() =>
+    getCachedWeather(selectedWeatherCity.id)
+  );
   const [notifications, setNotifications] = useState<HengamNotification[]>([]);
   const [rescheduleSuggestions, setRescheduleSuggestions] = useState<RescheduleSuggestion[]>([]);
 
@@ -189,6 +192,7 @@ export default function App() {
     tab: SettingsTab;
   }>({ open: false, tab: 'general' });
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const [releaseNotesText, setReleaseNotesText] = useState<string | null>(null);
   const [updateProgress, setUpdateProgress] = useState<UpdateProgress | null>(null);
   const [readyUpdateManifest, setReadyUpdateManifest] = useState<UpdateManifest | null>(null);
@@ -361,6 +365,7 @@ export default function App() {
         setEventModalState({ open: false, editing: null });
         setSettingsModalState((prev) => ({ ...prev, open: false }));
         setAboutOpen(false);
+        setSupportOpen(false);
         setReadyUpdateManifest(null);
         setDayPopoverIso(null);
       }
@@ -401,12 +406,13 @@ export default function App() {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
-  // Background Weather Fetch (silent + offline cached)
+  // Background Weather Fetch (silent + per-city offline cached)
   useEffect(() => {
     let active = true;
+    setWeather(getCachedWeather(selectedWeatherCity.id));
     const loadWeather = async () => {
       const data = await fetchWeatherForCity(selectedWeatherCity);
-      if (active && data) {
+      if (active) {
         setWeather(data);
       }
     };
@@ -952,6 +958,7 @@ export default function App() {
             tab: 'backup',
           })
         }
+        onOpenSupport={() => setSupportOpen(true)}
         onUpdateSettings={updateSettings}
         onTestHolidayNotification={triggerPreviewHolidayNotification}
         onCheckUpdates={runUpdateCheck}
@@ -1287,6 +1294,10 @@ export default function App() {
             setReleaseNotesText(null);
           }}
         />
+      )}
+
+      {supportOpen && (
+        <SupportModal language={lang} onClose={() => setSupportOpen(false)} />
       )}
 
       {/* Clean Restart App Prompt when a Silent Update is Ready */}
