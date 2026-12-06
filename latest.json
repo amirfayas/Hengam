@@ -1,11 +1,11 @@
 {
-  "version": "2.0.2",
+  "version": "2.0.3",
   "releaseDate": "2026-12-06",
-  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.2/Hengam.exe",
-  "sha256": "cfefe2987a9833c31893cfd7c5a3f3186c2cda6c057443ec7fea8ac1ad64cecd",
-  "notesFa": "• آیکون دسکتاپ و تسکبار کاملاً جدید با طراحی برگ تقویم کاغذی و صفحه ساعت هنگام\n• افزودن بخش «حمایت از سازنده» در پایین منوی همبرگری همراه با آیکون اختصاصی، کپی سریع و QR Code آفلاین برای تتر (TRC20) و ترون (TRX)\n• ارتقای بخش انتخاب دستی شهر در تنظیمات آب‌وهوا با فهرست گسترده شهرهای ایران و جهان",
-  "notesEn": "• Brand new Hengam desktop and taskbar icon featuring a tactile tear-off paper leaf and horological dial\n• Added Support the Creator section in the hamburger menu footer with custom Tether (TRC20) & Tron (TRX) icons, one-click copy, and offline QR codes\n• Improved manual city selection in Weather settings with expanded Iranian and global cities plus per-city cache",
-  "shellVersion": 6,
-  "bundleUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.2/hengam-app-2.0.2.tar.gz",
-  "bundleSha256": "b0db067f93e0748f8ac7ddbf2084db520533334aaccacf458ccaa74a304d3ccd"
+  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.3/Hengam.exe",
+  "sha256": "eaddd390d118d38e0ab09faab5b738e3510c5eafb2b3867883aee960841bb863",
+  "notesFa": "• تغییر نام کامل نسخه دسکتاپ به Hengam در نوار عنوان، تسکبار و ویندوز\n• بازسازی چندلایه آیکون ویندوز (icon.ico) در تمام ابعاد استاندارد و افزودن پاک‌سازی خودکار کش آیکون ویندوز پس از آپدیت و اجرا تا آیکون جدید فوراً روی دسکتاپ نمایش داده شود\n• نمایش درصد پیشرفت و زمان تقریبی باقی‌مانده هنگام دریافت نسخه جدید",
+  "notesEn": "• Set the Windows desktop application, taskbar, and window title strictly to Hengam\n• Rebuilt multi-resolution Windows ICO icon across all DPI scales and added automatic Windows Shell/Explorer icon cache refresh on update and launch\n• Added live download progress bar and ETA readout during manual and background update checks",
+  "shellVersion": 7,
+  "bundleUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.3/hengam-app-2.0.3.tar.gz",
+  "bundleSha256": "23c008dc93d49b12192e25165b32f3fb1e1f2bfb90797338e14bad9eeb62a4f1"
 }
