@@ -391,7 +391,11 @@ export function resolveActiveTheme(
   let blendedTheme: DynamicThemeId | null = null;
   let isUsingDynamic = false;
 
-  if (settings.dynamicThemeOverride && settings.dynamicThemeOverride in DYNAMIC_THEME_CATALOG) {
+  if (settings.dynamicThemeOverride === 'light' || settings.dynamicThemeOverride === 'dark') {
+    activeTheme = baseResolved;
+    blendedTheme = null;
+    isUsingDynamic = false;
+  } else if (settings.dynamicThemeOverride && settings.dynamicThemeOverride in DYNAMIC_THEME_CATALOG) {
     activeTheme = settings.dynamicThemeOverride;
     isUsingDynamic = true;
   } else if (settings.dynamicThemesEnabled && activeThemes.length > 0) {

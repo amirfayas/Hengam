@@ -1297,9 +1297,6 @@ export default function App() {
           onOpenConverter={() => setConverterOpen(true)}
           onTestHolidayNotification={triggerPreviewHolidayNotification}
           onPlaySampleSound={() => canPlaySound('add', true)}
-          updateProgress={updateProgress}
-          onCheckUpdates={runUpdateCheck}
-          onUpdateReadyToRestart={(manifest) => setReadyUpdateManifest(manifest)}
           onClose={() => setSettingsModalState((prev) => ({ ...prev, open: false }))}
         />
       )}

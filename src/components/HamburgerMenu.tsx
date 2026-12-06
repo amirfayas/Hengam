@@ -430,18 +430,54 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
             </div>
           </section>
 
-          {/* 5. Quick Theme Palette Strip (Silent Click-to-Preview) */}
+          {/* 5. Quick Theme Palette Strip (Silent Click-to-Preview + Default Option) */}
           <section className="space-y-2.5 border-t border-[var(--border-hairline)] pt-4 pb-1">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 {t.liveThemesTitle}
               </span>
-              <span className="text-[10px] text-[var(--text-muted)]">
-                {lang === 'fa' ? 'خودکار هوشمند' : 'Smart Auto'}
-              </span>
+              {settings.dynamicThemeOverride !== null ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateSettings({
+                      dynamicThemeOverride: null,
+                      dynamicThemeOverrideDate: null,
+                    })
+                  }
+                  className="text-[10px] font-semibold text-[var(--accent-primary)] hover:underline"
+                >
+                  {t.autoThemeModeBtn}
+                </button>
+              ) : (
+                <span className="text-[10px] text-[var(--text-muted)]">
+                  {t.autoThemeModeBtn}
+                </span>
+              )}
             </div>
 
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                title={t.defaultThemeSubtitle}
+                onClick={() =>
+                  onUpdateSettings({
+                    dynamicThemeOverride: 'light',
+                    dynamicThemeOverrideDate: null,
+                  })
+                }
+                className={`flex flex-col items-center gap-1 rounded-xl py-2 px-1 text-center transition-all ${
+                  !isDynamicActive
+                    ? 'bg-[var(--accent-soft)] text-[var(--text-primary)] ring-1 ring-[var(--accent-primary)]/40'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                }`}
+              >
+                <HengamLogoMark className="w-4 h-4 shrink-0" />
+                <span className="w-full truncate text-[9.5px] font-medium">
+                  {t.defaultThemeLabel}
+                </span>
+              </button>
+
               {quickThemes.map((id) => {
                 const meta = DYNAMIC_THEME_CATALOG[id];
                 const isSelected = activeTheme === id || blendedTheme === id;

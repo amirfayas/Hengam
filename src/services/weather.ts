@@ -109,9 +109,11 @@ export async function fetchWeatherForCity(city: CityPreset): Promise<WeatherData
 
 export async function searchCityGeocoding(query: string): Promise<CityPreset[]> {
   if (!query.trim()) return [];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
   try {
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=6&language=en&format=json`;
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) return [];
     const data = await res.json();
     if (!Array.isArray(data.results)) return [];
@@ -125,6 +127,8 @@ export async function searchCityGeocoding(query: string): Promise<CityPreset[]> 
     }));
   } catch {
     return [];
+  } finally {
+    clearTimeout(timer);
   }
 }
 
