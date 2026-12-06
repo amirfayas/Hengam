@@ -5,8 +5,14 @@ const {
   compareSemver,
   checkAndStageUpdate,
   schedulePortableSwapOnExit,
+  refreshWindowsExplorerIcon,
 } = require('./updater.cjs');
 const { THEME_ICON_PALETTES, generateThemeIconPngBuffer } = require('./iconAdapter.cjs');
+
+app.setName('Hengam');
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.amiralmasi.hengam');
+}
 
 let mainWindow = null;
 let stagedUpdateInfo = null;
@@ -104,7 +110,7 @@ function createWindow() {
     height: 860,
     minWidth: 380,
     minHeight: 580,
-    title: 'هنگام | Hengam',
+    title: 'Hengam',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     backgroundColor: '#FAF7F1',
@@ -113,6 +119,19 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+
+  mainWindow.on('page-title-updated', (event) => {
+    event.preventDefault();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setTitle('Hengam');
+    }
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setTitle('Hengam');
+    }
   });
 
   mainWindow.loadFile(boot.indexPath, {
@@ -135,6 +154,24 @@ function createWindow() {
   });
 }
 
+function refreshDesktopExecutableIconIfNeeded() {
+  const targetExe = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (process.platform !== 'win32' || !targetExe) return;
+  try {
+    const markerPath = path.join(getPortableDataDir(), 'shell-icon-ver.txt');
+    const currentShell = String(getLocalShellVersion());
+    const savedShell = fs.existsSync(markerPath)
+      ? fs.readFileSync(markerPath, 'utf8').trim()
+      : '';
+    if (savedShell !== currentShell) {
+      fs.writeFileSync(markerPath, currentShell, 'utf8');
+      refreshWindowsExplorerIcon(targetExe);
+    }
+  } catch {
+    // ignore non-critical icon cache refresh errors
+  }
+}
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -148,6 +185,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     createWindow();
+    refreshDesktopExecutableIconIfNeeded();
 
     ipcMain.handle('hengam:load-state', () => {
       try {

@@ -1,6 +1,7 @@
 {
   "appId": "com.amiralmasi.hengam",
   "productName": "Hengam",
+  "executableName": "Hengam",
   "copyright": "Amirreza Almasi (Amir)",
   "directories": {
     "output": "release"

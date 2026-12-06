@@ -446,13 +446,90 @@ async function checkAndStageUpdate(
   }
 }
 
+function buildIconRefreshPsContent(deleteSelf = false) {
+  return [
+    'param([string]$TargetPath)',
+    'try {',
+    '  if ($TargetPath -and (Test-Path -LiteralPath $TargetPath)) {',
+    '    (Get-Item -LiteralPath $TargetPath).LastWriteTime = Get-Date',
+    '  }',
+    '  Add-Type -TypeDefinition @"',
+    'using System;',
+    'using System.Runtime.InteropServices;',
+    'public static class HengamShellNotify {',
+    '  [DllImport("shell32.dll", CharSet = CharSet.Unicode)]',
+    '  public static extern void SHChangeNotify(int wEventId, int uFlags, IntPtr dwItem1, IntPtr dwItem2);',
+    '}',
+    '"@ -ErrorAction SilentlyContinue',
+    '  if ($TargetPath) {',
+    '    $ptr = [System.Runtime.InteropServices.Marshal]::StringToHGlobalUni($TargetPath)',
+    '    try {',
+    '      [HengamShellNotify]::SHChangeNotify(0x00002000, 0x0005, $ptr, [IntPtr]::Zero)',
+    '    } finally {',
+    '      [System.Runtime.InteropServices.Marshal]::FreeHGlobal($ptr)',
+    '    }',
+    '  }',
+    '  [HengamShellNotify]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)',
+    '} catch {}',
+    deleteSelf ? 'try { Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue } catch {}' : '',
+  ]
+    .filter(Boolean)
+    .join('\r\n');
+}
+
+function refreshWindowsExplorerIcon(targetExePath) {
+  if (process.platform !== 'win32' || !targetExePath || !fs.existsSync(targetExePath)) {
+    return;
+  }
+  try {
+    const ieClear = spawn('ie4uinit.exe', ['-ClearIconCache'], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    ieClear.unref();
+  } catch {
+    // ignore
+  }
+  try {
+    const psPath = path.join(os.tmpdir(), `hengam-icon-refresh-${Date.now()}.ps1`);
+    fs.writeFileSync(psPath, buildIconRefreshPsContent(true), 'utf8');
+    const psChild = spawn(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-WindowStyle',
+        'Hidden',
+        '-File',
+        psPath,
+        targetExePath,
+      ],
+      {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      }
+    );
+    psChild.unref();
+  } catch {
+    // ignore
+  }
+}
+
 function schedulePortableSwapOnExit(stagedExePath, relaunchAfterSwap = false) {
   const targetExe = process.env.PORTABLE_EXECUTABLE_FILE;
   if (!targetExe || !fs.existsSync(stagedExePath) || process.platform !== 'win32') {
     return;
   }
 
-  const scriptPath = path.join(os.tmpdir(), `hengam-swap-${Date.now()}.cmd`);
+  const stamp = Date.now();
+  const scriptPath = path.join(os.tmpdir(), `hengam-swap-${stamp}.cmd`);
+  const psPath = path.join(os.tmpdir(), `hengam-icon-${stamp}.ps1`);
+  fs.writeFileSync(psPath, buildIconRefreshPsContent(false), 'utf8');
+
   const relaunchLine = relaunchAfterSwap ? `start "" "${targetExe}"` : '';
   const scriptContent = [
     '@echo off',
@@ -467,9 +544,12 @@ function schedulePortableSwapOnExit(stagedExePath, relaunchAfterSwap = false) {
     '  timeout /t 1 /nobreak > nul',
     '  goto retry',
     ')',
+    'ie4uinit.exe -ClearIconCache > nul 2>&1',
     'ie4uinit.exe -show > nul 2>&1',
+    `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "${psPath}" "${targetExe}" > nul 2>&1`,
     relaunchLine,
     ':cleanup',
+    `del /f /q "${psPath}" > nul 2>&1`,
     'del "%~f0"',
   ]
     .filter(Boolean)
@@ -488,5 +568,6 @@ module.exports = {
   compareSemver,
   checkAndStageUpdate,
   schedulePortableSwapOnExit,
+  refreshWindowsExplorerIcon,
   extractTarGz,
 };

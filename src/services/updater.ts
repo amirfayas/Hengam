@@ -1,7 +1,7 @@
 import { Language, UpdateManifest } from '../types/calendar';
 import { localizeDigits, TRANSLATIONS } from '../i18n/translations';
 
-export const APP_VERSION = '2.0.2';
+export const APP_VERSION = '2.0.3';
 
 export function getEffectiveAppVersion(): string {
   if (typeof window !== 'undefined') {

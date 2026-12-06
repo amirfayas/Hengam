@@ -307,11 +307,18 @@ export default function App() {
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  // Sync HTML lang, dir, and title
+  // Sync HTML lang, dir, and title (strictly "Hengam" on Desktop)
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-    document.title = lang === 'fa' ? 'هنگام — تقویم هوشمند زنده' : 'Hengam — Smart Living Calendar';
+    const isDesktop = Boolean(
+      (window as unknown as { hengamDesktop?: { isDesktop?: boolean } }).hengamDesktop?.isDesktop
+    );
+    document.title = isDesktop
+      ? 'Hengam'
+      : lang === 'fa'
+      ? 'هنگام — تقویم هوشمند زنده'
+      : 'Hengam — Smart Living Calendar';
   }, [lang]);
 
   // Resolve and apply Dynamic / Blended / Base Theme + Windows Desktop Icon adaptation
