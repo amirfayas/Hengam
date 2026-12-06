@@ -3,9 +3,28 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
-const http = require('http');
 const https = require('https');
 const { spawn } = require('child_process');
+
+const SAFE_REPO_REGEX = /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/;
+const SAFE_SEMVER_REGEX = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const TRUSTED_UPDATE_HOSTS = new Set([
+  'github.com',
+  'raw.githubusercontent.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+]);
+
+function isTrustedUpdateHttpsUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl));
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return TRUSTED_UPDATE_HOSTS.has(host) || host.endsWith('.githubusercontent.com');
+  } catch {
+    return false;
+  }
+}
 
 function compareSemver(a, b) {
   const pa = String(a).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
@@ -21,6 +40,10 @@ function compareSemver(a, b) {
 
 function downloadFile(url, destPath, onProgress, redirectsLeft = 5) {
   return new Promise((resolve, reject) => {
+    if (!isTrustedUpdateHttpsUrl(url)) {
+      return reject(new Error('Untrusted update URL'));
+    }
+
     let settled = false;
     const finishError = (err) => {
       if (settled) return;
@@ -34,8 +57,7 @@ function downloadFile(url, destPath, onProgress, redirectsLeft = 5) {
       resolve(value);
     };
 
-    const client = String(url).startsWith('http:') ? http : https;
-    const req = client.get(url, { headers: { 'User-Agent': 'Hengam-Updater' } }, (res) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'Hengam-Updater' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
         const nextUrl = new URL(res.headers.location, url).toString();
         res.resume();
@@ -272,7 +294,11 @@ async function fetchManifestFromReleasesApi(cleanRepo) {
 }
 
 async function applyLightweightBundleUpdate(manifest, localShellVersion, dataDir, onProgress) {
-  const tempArchive = path.join(os.tmpdir(), `hengam-app-${manifest.version}-${Date.now()}.tar.gz`);
+  if (!SAFE_SEMVER_REGEX.test(String(manifest.version || ''))) {
+    return null;
+  }
+  const safeVer = String(manifest.version).replace(/[^0-9A-Za-z.-]/g, '');
+  const tempArchive = path.join(os.tmpdir(), `hengam-app-${safeVer}-${Date.now()}.tar.gz`);
   const nextDir = path.join(dataDir, 'app-override-next');
   const liveDir = path.join(dataDir, 'app-override');
 
@@ -342,7 +368,7 @@ async function checkAndStageUpdate(
 ) {
   try {
     const cleanRepo = String(repo || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
-    if (!cleanRepo.includes('/')) {
+    if (!SAFE_REPO_REGEX.test(cleanRepo)) {
       return { status: 'offline' };
     }
 
@@ -361,7 +387,7 @@ async function checkAndStageUpdate(
       }
     }
 
-    if (!manifest || !manifest.version) {
+    if (!manifest || !manifest.version || !SAFE_SEMVER_REGEX.test(String(manifest.version))) {
       return { status: 'offline' };
     }
 
@@ -409,7 +435,8 @@ async function checkAndStageUpdate(
     }
 
     onProgress?.({ stage: 'downloading', version: manifest.version, percent: 0, etaSeconds: null });
-    const tempExe = path.join(os.tmpdir(), `Hengam-Update-${manifest.version}-${Date.now()}.exe`);
+    const safeVer = String(manifest.version).replace(/[^0-9A-Za-z.-]/g, '');
+    const tempExe = path.join(os.tmpdir(), `Hengam-Update-${safeVer}-${Date.now()}.exe`);
     await downloadFile(manifest.downloadUrl, tempExe, (info) => {
       onProgress?.({
         stage: 'downloading',

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Notification, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, nativeImage, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const {
@@ -118,7 +118,20 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
     },
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+    try {
+      const parsed = new URL(targetUrl);
+      if (parsed.protocol !== 'file:') {
+        event.preventDefault();
+      }
+    } catch {
+      event.preventDefault();
+    }
   });
 
   mainWindow.on('page-title-updated', (event) => {
@@ -184,6 +197,21 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      if (String(details.url).startsWith('file://')) {
+        callback({
+          responseHeaders: {
+            ...details.responseHeaders,
+            'Content-Security-Policy': [
+              "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://raw.githubusercontent.com https://api.github.com https://objects.githubusercontent.com; object-src 'none'; base-uri 'self'",
+            ],
+          },
+        });
+        return;
+      }
+      callback({ responseHeaders: details.responseHeaders });
+    });
+
     createWindow();
     refreshDesktopExecutableIconIfNeeded();
 
@@ -201,6 +229,7 @@ if (!gotLock) {
 
     ipcMain.on('hengam:save-state', (_event, data) => {
       try {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
         fs.writeFileSync(getStateFilePath(), JSON.stringify(data, null, 2), 'utf8');
       } catch {
         // ignore write errors
@@ -209,10 +238,11 @@ if (!gotLock) {
 
     ipcMain.on('hengam:save-backup', (_event, snapshot) => {
       try {
-        if (!snapshot || !snapshot.id) return;
-        const backupsDir = getPortableBackupsDir();
+        if (!snapshot || typeof snapshot !== 'object' || !snapshot.id) return;
+        const backupsDir = path.resolve(getPortableBackupsDir());
         const safeId = String(snapshot.id).replace(/[^a-zA-Z0-9_-]/g, '_');
-        const filePath = path.join(backupsDir, `${safeId}.json`);
+        const filePath = path.resolve(backupsDir, `${safeId}.json`);
+        if (!filePath.startsWith(backupsDir + path.sep)) return;
         fs.writeFileSync(filePath, JSON.stringify(snapshot, null, 2), 'utf8');
 
         const files = fs
@@ -258,9 +288,10 @@ if (!gotLock) {
     ipcMain.on('hengam:delete-backup', (_event, id) => {
       try {
         if (!id) return;
-        const backupsDir = getPortableBackupsDir();
+        const backupsDir = path.resolve(getPortableBackupsDir());
         const safeId = String(id).replace(/[^a-zA-Z0-9_-]/g, '_');
-        const filePath = path.join(backupsDir, `${safeId}.json`);
+        const filePath = path.resolve(backupsDir, `${safeId}.json`);
+        if (!filePath.startsWith(backupsDir + path.sep)) return;
         if (fs.existsSync(filePath)) {
           fs.rmSync(filePath, { force: true });
         }
@@ -365,8 +396,11 @@ if (!gotLock) {
       app.exit(0);
     });
 
-    ipcMain.on('hengam:native-notify', (_event, { title, body }) => {
-      if (Notification.isSupported()) {
+    ipcMain.on('hengam:native-notify', (_event, payload) => {
+      if (!payload || typeof payload !== 'object') return;
+      const title = String(payload.title || '').slice(0, 140);
+      const body = String(payload.body || '').slice(0, 400);
+      if (title && Notification.isSupported()) {
         new Notification({ title, body, silent: true }).show();
       }
     });
