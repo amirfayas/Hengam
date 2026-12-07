@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AppSettings, CalendarEvent, EventCategory } from '../types/calendar';
 import { analyzeSchedulingConflicts } from '../utils/conflicts';
 import { formatJalaliFull, isoToJalali, jalaliToIso, jalaaliMonthLength } from '../utils/calendars';
-import { JALALI_MONTHS_EN, JALALI_MONTHS_FA, localizeDigits, TRANSLATIONS } from '../i18n/translations';
+import { JALALI_MONTHS_EN, JALALI_MONTHS_FA, localizeDigits, toLatinDigits, TRANSLATIONS } from '../i18n/translations';
 import { CloseIcon } from './Icons';
 
 interface EventModalProps {
@@ -32,8 +32,10 @@ export const EventModal: React.FC<EventModalProps> = ({
 
   const [title, setTitle] = useState(initialEvent?.title || '');
   const [jy, setJy] = useState(initJ.jy);
+  const [jyInput, setJyInput] = useState(String(initJ.jy));
   const [jm, setJm] = useState(initJ.jm);
   const [jd, setJd] = useState(initJ.jd);
+  const [jdInput, setJdInput] = useState(String(initJ.jd));
   const [startTime, setStartTime] = useState(initialEvent?.startTime || defaultStartTime || '10:00');
   const [endTime, setEndTime] = useState(initialEvent?.endTime || '11:00');
   const [category, setCategory] = useState<EventCategory>(initialEvent?.category || 'work');
@@ -129,14 +131,19 @@ export const EventModal: React.FC<EventModalProps> = ({
             </div>
             <div className="grid grid-cols-3 gap-2">
               <input
-                type="number"
-                min={1}
-                max={maxDayForMonth}
-                value={jd}
+                type="text"
+                inputMode="numeric"
+                dir="ltr"
+                value={localizeDigits(jdInput, lang)}
                 onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  setJd(Number.isNaN(val) ? 1 : Math.min(maxDayForMonth, Math.max(1, val)));
+                  const clean = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 2);
+                  setJdInput(clean);
+                  const val = parseInt(clean, 10);
+                  if (!Number.isNaN(val) && val >= 1) {
+                    setJd(Math.min(maxDayForMonth, val));
+                  }
                 }}
+                onBlur={() => setJdInput(String(safeJd))}
                 className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
               />
               <select
@@ -151,15 +158,19 @@ export const EventModal: React.FC<EventModalProps> = ({
                 ))}
               </select>
               <input
-                type="number"
-                min={1200}
-                max={1650}
-                value={jy}
+                type="text"
+                inputMode="numeric"
+                dir="ltr"
+                value={localizeDigits(jyInput, lang)}
                 onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  setJy(Number.isNaN(val) ? initJ.jy : val);
+                  const clean = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 4);
+                  setJyInput(clean);
+                  const val = parseInt(clean, 10);
+                  if (clean.length === 4 && !Number.isNaN(val) && val >= 1200 && val <= 1650) {
+                    setJy(val);
+                  }
                 }}
-                onBlur={() => setJy(safeJy)}
+                onBlur={() => setJyInput(String(safeJy))}
                 className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] tabular-nums focus:outline-none"
               />
             </div>

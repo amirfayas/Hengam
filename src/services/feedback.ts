@@ -38,21 +38,41 @@ export function buildFeedbackTechSummary(
     typeof Intl !== 'undefined'
       ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown'
       : 'unknown';
-  return `v${version} · ${platform} · lang=${language} · theme=${activeTheme} · tz=${tz}`;
+  const viewport =
+    typeof window !== 'undefined' && window.innerWidth && window.innerHeight
+      ? `${window.innerWidth}x${window.innerHeight}`
+      : 'unknown';
+  return `v${version} · ${platform} · lang=${language} · theme=${activeTheme} · tz=${tz} · viewport=${viewport}`;
 }
 
 export function formatFeedbackBodyText(payload: FeedbackSubmissionPayload): string {
+  const version = getEffectiveAppVersion();
+  const submittedAtUtc = new Date().toISOString();
+  const typeLabel =
+    payload.category === 'bug'
+      ? 'BUG'
+      : payload.category === 'feature'
+      ? 'FEATURE'
+      : 'GENERAL';
+
   const lines = [
-    `Category: ${payload.category.toUpperCase()}`,
+    '=== HENGAM FEEDBACK REPORT ===',
+    `Type: ${typeLabel}`,
     payload.rating ? `Rating: ${payload.rating}/5` : 'Rating: Not provided',
-    payload.contact?.trim() ? `Reply Contact: ${payload.contact.trim()}` : 'Reply Contact: Anonymous',
+    `App Version: v${version}`,
+    `Submitted (UTC): ${submittedAtUtc}`,
+    payload.contact?.trim()
+      ? `Reply Contact: ${payload.contact.trim()}`
+      : 'Reply Contact: Anonymous',
+    payload.includeTechInfo
+      ? `Environment: ${buildFeedbackTechSummary(payload.language, payload.activeTheme)}`
+      : 'Environment: Omitted by user',
+    '',
+    'User Message:',
+    payload.message.trim(),
+    '=== END REPORT ===',
   ];
 
-  if (payload.includeTechInfo) {
-    lines.push(`Diagnostics: ${buildFeedbackTechSummary(payload.language, payload.activeTheme)}`);
-  }
-
-  lines.push('', '--- Message ---', payload.message.trim());
   return lines.join('\n');
 }
 
@@ -76,12 +96,16 @@ export async function submitUserFeedback(
   const version = getEffectiveAppVersion();
   const categoryTag =
     payload.category === 'bug'
-      ? 'Bug'
+      ? 'BUG'
       : payload.category === 'feature'
-      ? 'Feature'
-      : 'Feedback';
+      ? 'FEATURE'
+      : 'FEEDBACK';
   const ratingTag = payload.rating ? ` ★${payload.rating}` : '';
   const subject = `[Hengam v${version}] [${categoryTag}]${ratingTag}`;
+  const validReplyTo =
+    payload.contact && /^\S+@\S+\.\S+$/.test(payload.contact.trim())
+      ? payload.contact.trim()
+      : undefined;
 
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 10000);
@@ -95,16 +119,10 @@ export async function submitUserFeedback(
       },
       body: JSON.stringify({
         access_key: accessKey,
-        from_name: 'Hengam App Feedback',
+        from_name: 'Hengam Feedback',
         subject,
-        replyto:
-          payload.contact && /^\S+@\S+\.\S+$/.test(payload.contact.trim())
-            ? payload.contact.trim()
-            : undefined,
+        replyto: validReplyTo,
         botcheck: '',
-        category: payload.category,
-        rating: payload.rating ?? '',
-        app_version: `v${version}`,
         message: formatFeedbackBodyText(payload),
       }),
       signal: controller.signal,

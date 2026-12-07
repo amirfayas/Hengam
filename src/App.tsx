@@ -1004,10 +1004,6 @@ export default function App() {
               activeTheme={activeTheme}
               blendedTheme={blendedTheme}
               onSelectToday={() => jumpToDate(todayIso)}
-              onAddEventForToday={() => {
-                jumpToDate(todayIso);
-                setEventModalState({ open: true, editing: null });
-              }}
             />
 
             {/* Compact View Switch + Quiet Blended Theme Readout */}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AppSettings, CalendarEvent, CustomOccasion } from '../types/calendar';
 import {
   formatGregorianFull,
@@ -18,6 +18,7 @@ import {
   JALALI_MONTHS_EN,
   JALALI_MONTHS_FA,
   localizeDigits,
+  toLatinDigits,
   TRANSLATIONS,
   WEEKDAYS_EN_FULL,
   WEEKDAYS_FA_FULL,
@@ -60,6 +61,14 @@ export const TimeTravelModal: React.FC<TimeTravelModalProps> = ({
     () => buildDateSnapshot(targetIso, todayIso, events, customOccasions, settings),
     [customOccasions, events, settings, targetIso, todayIso]
   );
+
+  const [jyInput, setJyInput] = useState<string>(String(snapshot.jalali.jy));
+  const [gyInput, setGyInput] = useState<string>(String(snapshot.gregorian.gy));
+
+  useEffect(() => {
+    setJyInput(String(snapshot.jalali.jy));
+    setGyInput(String(snapshot.gregorian.gy));
+  }, [snapshot.jalali.jy, snapshot.gregorian.gy]);
 
   const weekdayName =
     lang === 'fa' ? WEEKDAYS_FA_FULL[snapshot.weekdayIndex] : WEEKDAYS_EN_FULL[snapshot.weekdayIndex];
@@ -236,13 +245,15 @@ export const TimeTravelModal: React.FC<TimeTravelModalProps> = ({
                     {t.yearLabel}
                   </label>
                   <input
-                    type="number"
-                    min={1200}
-                    max={1650}
-                    value={snapshot.jalali.jy}
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={localizeDigits(jyInput, lang)}
                     onChange={(e) => {
-                      const val = Number(e.target.value);
-                      if (Number.isFinite(val) && val >= 1200 && val <= 1650) {
+                      const clean = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 4);
+                      setJyInput(clean);
+                      const val = Number(clean);
+                      if (clean.length === 4 && val >= 1200 && val <= 1650) {
                         const safeD = Math.min(
                           jalaaliMonthLength(val, snapshot.jalali.jm),
                           snapshot.jalali.jd
@@ -250,6 +261,7 @@ export const TimeTravelModal: React.FC<TimeTravelModalProps> = ({
                         setTargetIso(jalaliToIso(val, snapshot.jalali.jm, safeD));
                       }
                     }}
+                    onBlur={() => setJyInput(String(snapshot.jalali.jy))}
                     className={inputClass}
                   />
                 </div>
@@ -313,13 +325,15 @@ export const TimeTravelModal: React.FC<TimeTravelModalProps> = ({
                     {t.yearLabel}
                   </label>
                   <input
-                    type="number"
-                    min={1820}
-                    max={2270}
-                    value={snapshot.gregorian.gy}
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={localizeDigits(gyInput, lang)}
                     onChange={(e) => {
-                      const val = Number(e.target.value);
-                      if (Number.isFinite(val) && val >= 1820 && val <= 2270) {
+                      const clean = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 4);
+                      setGyInput(clean);
+                      const val = Number(clean);
+                      if (clean.length === 4 && val >= 1820 && val <= 2270) {
                         const safeD = Math.min(
                           gregorianMonthLength(val, snapshot.gregorian.gm),
                           snapshot.gregorian.gd
@@ -327,6 +341,7 @@ export const TimeTravelModal: React.FC<TimeTravelModalProps> = ({
                         setTargetIso(toIsoDate(val, snapshot.gregorian.gm, safeD));
                       }
                     }}
+                    onBlur={() => setGyInput(String(snapshot.gregorian.gy))}
                     className={inputClass}
                   />
                 </div>

@@ -30,6 +30,7 @@ import {
   JALALI_MONTHS_EN,
   JALALI_MONTHS_FA,
   localizeDigits,
+  toLatinDigits,
   TRANSLATIONS,
   WEEKDAYS_EN_FULL,
   WEEKDAYS_FA_FULL,
@@ -179,9 +180,9 @@ export const DateConverterModal: React.FC<DateConverterModalProps> = ({
                     type="text"
                     inputMode="numeric"
                     dir="ltr"
-                    value={jyInput}
+                    value={localizeDigits(jyInput, language)}
                     onChange={(e) => {
-                      const clean = e.target.value.replace(/[^\d]/g, '').slice(0, 4);
+                      const clean = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 4);
                       setJyInput(clean);
                       const n = Number(clean);
                       if (clean.length === 4 && n >= 1200 && n <= 1650) {
@@ -250,9 +251,9 @@ export const DateConverterModal: React.FC<DateConverterModalProps> = ({
                     type="text"
                     inputMode="numeric"
                     dir="ltr"
-                    value={iyInput}
+                    value={localizeDigits(iyInput, language)}
                     onChange={(e) => {
-                      const clean = e.target.value.replace(/[^\d]/g, '').slice(0, 4);
+                      const clean = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 4);
                       setIyInput(clean);
                       const n = Number(clean);
                       if (clean.length === 4 && n >= 2380 && n <= 2830) {
@@ -321,9 +322,9 @@ export const DateConverterModal: React.FC<DateConverterModalProps> = ({
                     type="text"
                     inputMode="numeric"
                     dir="ltr"
-                    value={gyInput}
+                    value={localizeDigits(gyInput, language)}
                     onChange={(e) => {
-                      const clean = e.target.value.replace(/[^\d]/g, '').slice(0, 4);
+                      const clean = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 4);
                       setGyInput(clean);
                       const n = Number(clean);
                       if (clean.length === 4 && n >= 1820 && n <= 2270) {
@@ -394,9 +395,9 @@ export const DateConverterModal: React.FC<DateConverterModalProps> = ({
                     type="text"
                     inputMode="numeric"
                     dir="ltr"
-                    value={hyInput}
+                    value={localizeDigits(hyInput, language)}
                     onChange={(e) => {
-                      const clean = e.target.value.replace(/[^\d]/g, '').slice(0, 4);
+                      const clean = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 4);
                       setHyInput(clean);
                       const n = Number(clean);
                       if (clean.length === 4 && n >= 1250 && n <= 1700) {

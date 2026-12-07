@@ -25,7 +25,7 @@ import { getEventSymbolForHoliday, getHolidaysForDate, isIranFridayHoliday } fro
 import { getGreatFiguresForDate } from '../data/greatFigures';
 import { getUpcomingSportsCountdowns } from '../data/sports';
 import { getDailyQuote } from '../data/quotes';
-import { JALALI_MONTHS_EN, JALALI_MONTHS_FA, localizeDigits, TRANSLATIONS } from '../i18n/translations';
+import { JALALI_MONTHS_EN, JALALI_MONTHS_FA, localizeDigits, toLatinDigits, TRANSLATIONS } from '../i18n/translations';
 import {
   AnimatedPlusIcon,
   CategoryIcon,
@@ -255,14 +255,6 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
               {formatJalaliFull(selectedIso, lang)}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onAddEventClick}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-[var(--accent-contrast)] transition-opacity hover:opacity-90"
-          >
-            <PlusIcon className="w-3.5 h-3.5" />
-            <span>{t.addEvent}</span>
-          </button>
         </div>
 
         {(settings.showImperial || settings.showGregorian || settings.showHijri) && (
@@ -409,9 +401,20 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
           <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
             {t.eventsAndReminders}
           </h3>
-          <span className="text-xs text-[var(--text-muted)] tabular-nums">
-            {localizeDigits(dayEvents.length, lang)}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-[var(--text-muted)] tabular-nums">
+              {localizeDigits(dayEvents.length, lang)}
+            </span>
+            <button
+              type="button"
+              onClick={onAddEventClick}
+              aria-label={t.addEvent}
+              title={t.addEvent}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--accent-primary)] transition-colors hover:bg-[var(--bg-hover)]"
+            >
+              <PlusIcon className="w-3 h-3" />
+            </button>
+          </div>
         </div>
 
         {dayEvents.length === 0 ? (
@@ -644,16 +647,18 @@ export const DayDetailSidebar: React.FC<DayDetailSidebarProps> = ({
                     ))}
                   </select>
                   <input
-                    type="number"
-                    min={1}
-                    max={jalaaliMonthLength(selectedJalali.jy, occMonth)}
-                    value={occDay}
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={localizeDigits(occDay, lang)}
                     onChange={(e) => {
+                      const clean = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 2);
+                      if (!clean) return;
                       const maxForMonth = jalaaliMonthLength(selectedJalali.jy, occMonth);
-                      const parsed = Number(e.target.value) || 1;
+                      const parsed = Number(clean) || 1;
                       setOccDay(Math.min(maxForMonth, Math.max(1, parsed)));
                     }}
-                    className="w-16 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] tabular-nums"
+                    className="w-16 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-center text-xs text-[var(--text-primary)] tabular-nums"
                   />
                   <button
                     type="submit"

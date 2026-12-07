@@ -25,7 +25,6 @@ import {
   ClockIcon,
   DayEventSymbolIcon,
   ImperialCrownIcon,
-  PlusIcon,
   ThemeEmblemIcon,
   WeatherIcon,
 } from './Icons';
@@ -42,7 +41,6 @@ interface TodayHeroCardProps {
   activeTheme?: ActiveThemeId;
   blendedTheme?: DynamicThemeId | null;
   onSelectToday: () => void;
-  onAddEventForToday: () => void;
 }
 
 export const HeroCornerAccent: React.FC<{
@@ -144,7 +142,6 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
   activeTheme,
   blendedTheme = null,
   onSelectToday,
-  onAddEventForToday,
 }) => {
   const lang = settings.language;
   const t = TRANSLATIONS[lang];
@@ -452,25 +449,17 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
-              {selectedIso !== todayIso && (
+            {selectedIso !== todayIso && (
+              <div className="flex shrink-0 items-center">
                 <button
                   type="button"
                   onClick={onSelectToday}
-                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
                 >
                   {t.focusOnToday}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={onAddEventForToday}
-                className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-contrast)] transition-opacity hover:opacity-90"
-              >
-                <PlusIcon className="w-3 h-3" />
-                <span>{t.addEvent}</span>
-              </button>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

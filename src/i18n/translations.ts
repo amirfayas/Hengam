@@ -2,14 +2,20 @@ import { Language } from '../types/calendar';
 
 export const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
+export function toLatinDigits(input: string | number): string {
+  return String(input)
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
 export function toPersianDigits(input: string | number): string {
-  return String(input).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
+  return toLatinDigits(input).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
 }
 
 export function localizeDigits(input: string | number, lang: Language): string {
   const str = String(input);
   if (lang === 'fa') return toPersianDigits(str);
-  return str.replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)));
+  return toLatinDigits(str);
 }
 
 export const JALALI_MONTHS_FA = [
