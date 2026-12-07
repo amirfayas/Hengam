@@ -33,6 +33,7 @@ import {
   ClockIcon,
   CloseIcon,
   ConverterArrowsIcon,
+  FeedbackChatIcon,
   HengamLogoMark,
   SettingsGearIcon,
   ThemeEmblemIcon,
@@ -79,6 +80,7 @@ interface SettingsModalProps {
   onOpenConverter: () => void;
   onTestHolidayNotification: () => void;
   onPlaySampleSound: () => void;
+  onOpenFeedback: () => void;
   onClose: () => void;
 }
 
@@ -141,6 +143,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenConverter,
   onTestHolidayNotification,
   onPlaySampleSound,
+  onOpenFeedback,
   onClose,
 }) => {
   const lang = settings.language;
@@ -400,11 +403,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               })}
             </nav>
 
-            <div className="mt-3 flex items-center justify-between border-t border-[var(--border-hairline)] px-2 pt-3 text-[11px] text-[var(--text-muted)]">
-              <span>{t.appName}</span>
-              <span className="font-mono-tabular font-semibold text-[var(--text-secondary)]">
-                v{localizeDigits(displayVersion, lang)}
-              </span>
+            <div className="mt-3 border-t border-[var(--border-hairline)] pt-3">
+              <button
+                type="button"
+                onClick={onOpenFeedback}
+                className="flex w-full items-center gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 px-3 py-2.5 text-start text-xs font-semibold text-[var(--text-primary)] transition-all hover:border-[var(--accent-primary)]/40 hover:bg-[var(--accent-soft)]"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                  <FeedbackChatIcon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1 truncate">{t.feedbackBtn}</span>
+              </button>
+
+              <div className="mt-2.5 flex items-center justify-between px-2 text-[11px] text-[var(--text-muted)]">
+                <span>{t.appName}</span>
+                <span className="font-mono-tabular font-semibold text-[var(--text-secondary)]">
+                  v{localizeDigits(displayVersion, lang)}
+                </span>
+              </div>
             </div>
           </aside>
 
@@ -1548,6 +1564,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
           </div>
+        </div>
+
+        {/* Mobile Bottom Send Feedback Action */}
+        <div className="relative z-10 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55 px-4 py-2.5 sm:hidden">
+          <button
+            type="button"
+            onClick={onOpenFeedback}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]/40 hover:bg-[var(--accent-soft)]"
+          >
+            <FeedbackChatIcon className="h-4 w-4 text-[var(--accent-primary)]" />
+            <span>{t.feedbackBtn}</span>
+          </button>
         </div>
       </div>
     </div>

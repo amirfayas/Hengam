@@ -794,3 +794,35 @@ export const CopyIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
     />
   </svg>
 );
+
+export const FeedbackChatIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M4 5.2A2.2 2.2 0 0 1 6.2 3H13.8A2.2 2.2 0 0 1 16 5.2V11.2A2.2 2.2 0 0 1 13.8 13.4H8.8L5.2 16.5V13.4H6.2A2.2 2.2 0 0 1 4 11.2V5.2Z"
+      stroke="currentColor"
+      strokeWidth="1.55"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M7.2 7.2H12.8M7.2 9.8H10.8"
+      stroke="currentColor"
+      strokeWidth="1.55"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+export const StarIcon: React.FC<IconProps & { filled?: boolean }> = ({
+  className = 'w-4 h-4',
+  filled = false,
+}) => (
+  <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M10 2.6L12.2 7.1L17.1 7.8L13.5 11.3L14.4 16.2L10 13.9L5.6 16.2L6.5 11.3L2.9 7.8L7.8 7.1L10 2.6Z"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+  </svg>
+);

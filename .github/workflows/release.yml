@@ -59,6 +59,7 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          VITE_FEEDBACK_ACCESS_KEY: ${{ secrets.FEEDBACK_ACCESS_KEY }}
         run: |
           if [ -z "$CSC_LINK" ]; then
             export CSC_IDENTITY_AUTO_DISCOVERY=false

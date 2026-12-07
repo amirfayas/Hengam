@@ -203,7 +203,7 @@ if (!gotLock) {
           responseHeaders: {
             ...details.responseHeaders,
             'Content-Security-Policy': [
-              "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://raw.githubusercontent.com https://api.github.com https://objects.githubusercontent.com; object-src 'none'; base-uri 'self'",
+              "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://raw.githubusercontent.com https://api.github.com https://objects.githubusercontent.com https://api.web3forms.com; object-src 'none'; base-uri 'self'",
             ],
           },
         });

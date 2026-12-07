@@ -84,6 +84,7 @@ import { TimeTravelModal } from './components/TimeTravelModal';
 import { NotificationCenter } from './components/NotificationCenter';
 import { RestartUpdateModal } from './components/RestartUpdateModal';
 import { SupportModal } from './components/SupportModal';
+import { FeedbackModal } from './components/FeedbackModal';
 import { FestiveAtmosphere } from './components/FestiveAtmosphere';
 
 function pad2(n: number): string {
@@ -193,6 +194,7 @@ export default function App() {
   }>({ open: false, tab: 'general' });
   const [aboutOpen, setAboutOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [releaseNotesText, setReleaseNotesText] = useState<string | null>(null);
   const [updateProgress, setUpdateProgress] = useState<UpdateProgress | null>(null);
   const [readyUpdateManifest, setReadyUpdateManifest] = useState<UpdateManifest | null>(null);
@@ -373,6 +375,7 @@ export default function App() {
         setSettingsModalState((prev) => ({ ...prev, open: false }));
         setAboutOpen(false);
         setSupportOpen(false);
+        setFeedbackOpen(false);
         setReadyUpdateManifest(null);
         setDayPopoverIso(null);
       }
@@ -1297,6 +1300,10 @@ export default function App() {
           onOpenConverter={() => setConverterOpen(true)}
           onTestHolidayNotification={triggerPreviewHolidayNotification}
           onPlaySampleSound={() => canPlaySound('add', true)}
+          onOpenFeedback={() => {
+            setSettingsModalState((prev) => ({ ...prev, open: false }));
+            setFeedbackOpen(true);
+          }}
           onClose={() => setSettingsModalState((prev) => ({ ...prev, open: false }))}
         />
       )}
@@ -1314,6 +1321,15 @@ export default function App() {
 
       {supportOpen && (
         <SupportModal language={lang} onClose={() => setSupportOpen(false)} />
+      )}
+
+      {feedbackOpen && (
+        <FeedbackModal
+          language={lang}
+          activeTheme={activeTheme}
+          onSubmittedSound={() => canPlaySound('add', true)}
+          onClose={() => setFeedbackOpen(false)}
+        />
       )}
 
       {/* Clean Restart App Prompt when a Silent Update is Ready */}
