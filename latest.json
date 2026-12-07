@@ -1,11 +1,11 @@
 {
-  "version": "2.0.4",
-  "releaseDate": "2026-12-06",
-  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.4/Hengam.exe",
-  "sha256": "8199c637189615bd1ff7e1b6025258e1dc38fb897c0a6df268ad6d44332ba5a2",
-  "notesFa": "• بازطراحی کامل منوی تنظیمات با ناوبری عمودی و کلیدهای کشویی مدرن و حذف بخش تکراری به‌روزرسانی\n• افزودن گزینه تم «پیش‌فرض» در بخش تم‌های زنده و مناسبتی منوی همبرگری و تنظیمات\n• ایمن‌سازی هسته دسکتاپ (Sandbox، سیاست امنیتی CSP، قفل ناوبری و دانلود HTTPS تاییدشده گیت‌هاب)\n• افزودن صفحه بازیابی خطا (ErrorBoundary) برای پایداری کامل برنامه و کاهش حجم فایل پرتبل",
-  "notesEn": "• Redesigned Settings modal with clean vertical category navigation, modern sliding toggles, and removed redundant Updates tab\n• Added Default theme option inside Live & Seasonal Themes in both Hamburger Menu and Settings\n• Hardened Electron desktop security (sandbox, strict CSP, navigation lock, and HTTPS-only verified GitHub update downloads)\n• Added crash-resilient ErrorBoundary and trimmed unused packages from the portable Windows executable",
-  "shellVersion": 8,
-  "bundleUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.4/hengam-app-2.0.4.tar.gz",
-  "bundleSha256": "9f558c4dc706525907ec2d04c0ee6f42282055d201257a6f231dab41100c5d40"
+  "version": "2.0.5",
+  "releaseDate": "2026-12-07",
+  "downloadUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.5/Hengam.exe",
+  "sha256": "343084f43c59224f12b1bb06e0ccd76b5e38b43a9bbf2caeac7039b8974b6c77",
+  "notesFa": "• افزودن دکمه و پنجره ارسال بازخورد مستقیم و محرمانه در پایین منوی تنظیمات با قالب استاندارد\n• پشتیبانی کامل از ارقام فارسی و عربی در مبدل ۴ گاه‌شمار، ماشین زمان و ثبت رویداد\n• حذف دکمه‌های تکراری «رویداد جدید» برای خلوت‌تر و تمیزتر شدن فضای تقویم\n• تقویت مکانیزم دریافت خودکار به‌روزرسانی با تلاش مجدد خودکار و نمایش دقیق‌تر وضعیت اتصال",
+  "notesEn": "• Added private in-app Send Feedback dialog at the bottom of Settings with structured report formatting\n• Full support for Persian and Arabic digits across the 4-Calendar Converter, Time Travel, and Event inputs\n• Removed duplicate New Event buttons on the main calendar view for a cleaner workspace\n• Hardened automatic update downloader with automatic retries and clearer status feedback",
+  "shellVersion": 9,
+  "bundleUrl": "https://github.com/amirfayas/Hengam/releases/download/v2.0.5/hengam-app-2.0.5.tar.gz",
+  "bundleSha256": "a0ee986dd4c08d5e1939c79808181a2d1b1dfd63cd6cde89a330081275d6d6fe"
 }
