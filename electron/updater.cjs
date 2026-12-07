@@ -135,11 +135,26 @@ function downloadFile(url, destPath, onProgress, redirectsLeft = 5) {
       });
     });
 
-    req.setTimeout(35000, () => {
+    req.setTimeout(60000, () => {
       req.destroy(new Error('Download timeout'));
     });
     req.on('error', finishError);
   });
+}
+
+async function downloadFileWithRetry(url, destPath, onProgress, attempts = 2) {
+  let lastErr;
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      return await downloadFile(url, destPath, onProgress);
+    } catch (err) {
+      lastErr = err;
+      if (i + 1 < attempts) {
+        await new Promise((r) => setTimeout(r, 900));
+      }
+    }
+  }
+  throw lastErr || new Error('Download failed');
 }
 
 function computeSha256(filePath) {
@@ -233,25 +248,32 @@ function extractTarGz(tarGzPath, destDir) {
   }
 }
 
-async function fetchJsonWithTimeout(url, headers = {}, timeoutMs = 10000) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      cache: 'no-store',
-      headers: {
-        'User-Agent': 'Hengam-Updater',
-        ...headers,
-      },
-      signal: controller.signal,
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
+async function fetchJsonWithTimeout(url, headers = {}, timeoutMs = 10000, attempts = 2) {
+  for (let i = 0; i < attempts; i += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        cache: 'no-store',
+        headers: {
+          'User-Agent': 'Hengam-Updater',
+          ...headers,
+        },
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch {
+      // retry once below
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (i + 1 < attempts) {
+      await new Promise((r) => setTimeout(r, 500));
+    }
   }
+  return null;
 }
 
 async function fetchManifestFromReleasesApi(cleanRepo) {
@@ -304,7 +326,7 @@ async function applyLightweightBundleUpdate(manifest, localShellVersion, dataDir
 
   try {
     onProgress?.({ stage: 'downloading', version: manifest.version, percent: 0, etaSeconds: null });
-    await downloadFile(manifest.bundleUrl, tempArchive, (info) => {
+    await downloadFileWithRetry(manifest.bundleUrl, tempArchive, (info) => {
       onProgress?.({
         stage: 'downloading',
         version: manifest.version,
@@ -388,7 +410,7 @@ async function checkAndStageUpdate(
     }
 
     if (!manifest || !manifest.version || !SAFE_SEMVER_REGEX.test(String(manifest.version))) {
-      return { status: 'offline' };
+      return { status: 'offline', reason: 'manifest-unreachable' };
     }
 
     if (compareSemver(manifest.version, currentVersion) <= 0) {
@@ -431,13 +453,16 @@ async function checkAndStageUpdate(
     // 2. Full portable .exe fallback (when Electron shell / icon changes or bundle update fails)
     if (!manifest.downloadUrl || !process.env.PORTABLE_EXECUTABLE_FILE) {
       onProgress?.({ stage: 'error', version: manifest.version, percent: 0 });
-      return { status: 'offline' };
+      return {
+        status: 'offline',
+        reason: !process.env.PORTABLE_EXECUTABLE_FILE ? 'not-portable' : 'missing-url',
+      };
     }
 
     onProgress?.({ stage: 'downloading', version: manifest.version, percent: 0, etaSeconds: null });
     const safeVer = String(manifest.version).replace(/[^0-9A-Za-z.-]/g, '');
     const tempExe = path.join(os.tmpdir(), `Hengam-Update-${safeVer}-${Date.now()}.exe`);
-    await downloadFile(manifest.downloadUrl, tempExe, (info) => {
+    await downloadFileWithRetry(manifest.downloadUrl, tempExe, (info) => {
       onProgress?.({
         stage: 'downloading',
         version: manifest.version,
@@ -455,7 +480,7 @@ async function checkAndStageUpdate(
       if (actualHash !== manifest.sha256.toLowerCase()) {
         fs.rmSync(tempExe, { force: true });
         onProgress?.({ stage: 'error', version: manifest.version, percent: 0 });
-        return { status: 'offline' };
+        return { status: 'offline', reason: 'hash-mismatch' };
       }
     }
 
@@ -469,7 +494,7 @@ async function checkAndStageUpdate(
     };
   } catch {
     onProgress?.({ stage: 'error', version: '', percent: 0 });
-    return { status: 'offline' };
+    return { status: 'offline', reason: 'network-error' };
   }
 }
 

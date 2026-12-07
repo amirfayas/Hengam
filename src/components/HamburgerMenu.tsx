@@ -93,9 +93,12 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
     try {
       const res = await onCheckUpdates();
       if (res.status === 'up-to-date') {
-        setCheckStatusText(t.upToDate);
+        setCheckStatusText(`${t.upToDate} (v${localizeDigits(res.currentVersion, lang)})`);
       } else if (res.status === 'offline') {
-        setCheckStatusText(t.offlineMode);
+        const hasNetwork = typeof navigator === 'undefined' ? true : navigator.onLine;
+        setCheckStatusText(
+          hasNetwork && res.reason ? t.updateCheckFailed : t.offlineMode
+        );
       } else if (res.status === 'update-available' && res.manifest) {
         setCheckStatusText(`${t.updateAvailable} (v${localizeDigits(res.manifest.version, lang)})`);
         onUpdateReadyToRestart(res.manifest);

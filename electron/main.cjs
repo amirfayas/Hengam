@@ -370,6 +370,7 @@ if (!gotLock) {
           status: result.status,
           currentVersion: activeVersion,
           manifest: result.manifest,
+          reason: result.reason,
         };
       })().finally(() => {
         inFlightUpdatePromise = null;
