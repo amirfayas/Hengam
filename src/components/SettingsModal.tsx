@@ -11,7 +11,7 @@ import {
   LayoutDensity,
   TypographyScale,
 } from '../types/calendar';
-import { DYNAMIC_THEME_CATALOG } from '../utils/themes';
+import { DYNAMIC_THEME_CATALOG, isManualThemeOverrideActive } from '../utils/themes';
 import { CITY_PRESETS, detectCityFromTimezone, searchCityGeocoding } from '../services/weather';
 import { getEffectiveAppVersion } from '../services/updater';
 import { HengamPersistedState } from '../services/storage';
@@ -136,6 +136,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   currentState,
   detectedDynamic,
   activeTheme,
+  todayIso,
   detectedTimezone,
   initialTab = 'general',
   onUpdateSettings,
@@ -775,9 +776,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         dynamicThemesEnabled: next,
                         dynamicThemeOverride: null,
                         dynamicThemeOverrideDate: null,
+                        lockDynamicTheme: false,
                       })
                     }
                   />
+
+                  {isManualThemeOverrideActive(settings, todayIso) && (
+                    <SettingSwitchRow
+                      label={t.lockDynamicThemeLabel}
+                      checked={Boolean(settings.lockDynamicTheme)}
+                      lang={lang}
+                      onToggle={(next) =>
+                        onUpdateSettings({
+                          lockDynamicTheme: next,
+                          dynamicThemeOverrideDate: next ? settings.dynamicThemeOverrideDate ?? todayIso : todayIso,
+                        })
+                      }
+                    />
+                  )}
 
                   {detectedDynamic && (
                     <div className="rounded-xl bg-[var(--bg-subtle)]/75 px-4 py-3">
@@ -801,13 +817,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className="font-medium text-[var(--text-primary)]">
                       {t.previewDynamicThemeLabel}
                     </span>
-                    {settings.dynamicThemeOverride !== null && (
+                    {isManualThemeOverrideActive(settings, todayIso) && (
                       <button
                         type="button"
                         onClick={() =>
                           onUpdateSettings({
                             dynamicThemeOverride: null,
                             dynamicThemeOverrideDate: null,
+                            lockDynamicTheme: false,
                           })
                         }
                         className="text-[11px] font-semibold text-[var(--accent-primary)] hover:underline"
@@ -824,7 +841,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={() =>
                         onUpdateSettings({
                           dynamicThemeOverride: 'light',
-                          dynamicThemeOverrideDate: null,
+                          dynamicThemeOverrideDate: todayIso,
                         })
                       }
                       className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-start transition-all ${
@@ -845,14 +862,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {themePreviewIds.map((id) => {
                       const meta = DYNAMIC_THEME_CATALOG[id];
                       const isActive = activeTheme === id;
+                      const isClearingOverride =
+                        isManualThemeOverrideActive(settings, todayIso) &&
+                        settings.dynamicThemeOverride === id;
                       return (
                         <button
                           key={id}
                           type="button"
                           onClick={() =>
                             onUpdateSettings({
-                              dynamicThemeOverride: settings.dynamicThemeOverride === id ? null : id,
-                              dynamicThemeOverrideDate: null,
+                              dynamicThemeOverride: isClearingOverride ? null : id,
+                              dynamicThemeOverrideDate: isClearingOverride ? null : todayIso,
+                              lockDynamicTheme: isClearingOverride
+                                ? false
+                                : settings.lockDynamicTheme,
                             })
                           }
                           className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-start transition-all ${

@@ -265,24 +265,23 @@ export function detectActiveThemesForDate(
   }
 
   // 4. Christmas Season: 14 days before Dec 25 (Dec 11) until 3 days before New Year (Dec 29)
-  if (!enabledOrigins || enabledOrigins.usInternational) {
-    const hsDays = Math.max(1, windows.holidaySeasonDays);
-    const hsAfter = hsDays >= 6 ? 4 : 0; // ends Dec 29 (3 days before Jan 1)
-    const hsBefore = Math.max(0, hsDays - 1 - hsAfter);
-    const xmasAnchor = toIsoDate(g.gy, 12, 25);
-    if (isWithinWindow(iso, xmasAnchor, hsBefore, hsAfter)) {
-      pushUnique('holiday-season');
-    }
+  // Always automatic (like Yalda and Nowruz), independent of US holiday list visibility.
+  const hsDays = Math.max(1, windows.holidaySeasonDays);
+  const hsAfter = hsDays >= 6 ? 4 : 0; // ends Dec 29 (3 days before Jan 1)
+  const hsBefore = Math.max(0, hsDays - 1 - hsAfter);
+  const xmasAnchor = toIsoDate(g.gy, 12, 25);
+  if (isWithinWindow(iso, xmasAnchor, hsBefore, hsAfter)) {
+    pushUnique('holiday-season');
+  }
 
-    // 5. Gregorian New Year: 2 days before Jan 1 (Dec 30..31) through 7 days after (Jan 1..8)
-    const newYearThis = toIsoDate(g.gy, 1, 1);
-    const newYearNext = toIsoDate(g.gy + 1, 1, 1);
-    if (
-      isWithinWindow(iso, newYearThis, 2, 7) ||
-      isWithinWindow(iso, newYearNext, 2, 7)
-    ) {
-      pushUnique('new-year');
-    }
+  // 5. Gregorian New Year: 2 days before Jan 1 (Dec 30..31) through 7 days after (Jan 1..8)
+  const newYearThis = toIsoDate(g.gy, 1, 1);
+  const newYearNext = toIsoDate(g.gy + 1, 1, 1);
+  if (
+    isWithinWindow(iso, newYearThis, 2, 7) ||
+    isWithinWindow(iso, newYearNext, 2, 7)
+  ) {
+    pushUnique('new-year');
   }
 
   // 6. Major Global Sports Tournaments (2-day warm-up + active window)
@@ -321,7 +320,7 @@ export function detectActiveThemesForDate(
   }
 
   // 9. Halloween (7 days before Oct 31: Oct 24..Nov 1) & Thanksgiving week (Nov 21..29)
-  if (!enabledOrigins || enabledOrigins.usInternational) {
+  if (!enabledOrigins || enabledOrigins.usInternational !== false) {
     const hwDays = Math.max(1, windows.halloweenDays);
     const hwAfter = hwDays >= 3 ? 1 : 0;
     const hwBefore = Math.max(0, hwDays - 1 - hwAfter);
@@ -367,6 +366,23 @@ export function resolvePreferredBaseDark(baseTheme: AppSettings['baseTheme']): b
   return false;
 }
 
+/**
+ * Returns true only when a manual theme selection (or "Default" click) should currently
+ * override automatic seasonal detection: either explicitly locked, or selected today.
+ * Legacy/stale overrides without a matching todayIso expire automatically so seasonal
+ * themes (Christmas, Yalda, Nowruz, etc.) always resume on their own.
+ */
+export function isManualThemeOverrideActive(
+  settings: AppSettings,
+  todayIso: string
+): boolean {
+  if (!settings.dynamicThemeOverride) return false;
+  if (settings.lockDynamicTheme) return true;
+  return Boolean(
+    settings.dynamicThemeOverrideDate && settings.dynamicThemeOverrideDate === todayIso
+  );
+}
+
 export function resolveActiveTheme(
   settings: AppSettings,
   todayIso: string
@@ -376,6 +392,7 @@ export function resolveActiveTheme(
   activeThemes: DynamicThemeId[];
   detectedDynamic: DynamicThemeId | null;
   isUsingDynamic: boolean;
+  isManualOverrideActive: boolean;
   isDarkResolved: boolean;
 } {
   const preferDark = resolvePreferredBaseDark(settings.baseTheme);
@@ -386,16 +403,24 @@ export function resolveActiveTheme(
     settings.eventWindows
   );
   const detectedDynamic = activeThemes[0] || null;
+  const isManualOverrideActive = isManualThemeOverrideActive(settings, todayIso);
 
   let activeTheme: ActiveThemeId = baseResolved;
   let blendedTheme: DynamicThemeId | null = null;
   let isUsingDynamic = false;
 
-  if (settings.dynamicThemeOverride === 'light' || settings.dynamicThemeOverride === 'dark') {
+  if (
+    isManualOverrideActive &&
+    (settings.dynamicThemeOverride === 'light' || settings.dynamicThemeOverride === 'dark')
+  ) {
     activeTheme = baseResolved;
     blendedTheme = null;
     isUsingDynamic = false;
-  } else if (settings.dynamicThemeOverride && settings.dynamicThemeOverride in DYNAMIC_THEME_CATALOG) {
+  } else if (
+    isManualOverrideActive &&
+    settings.dynamicThemeOverride &&
+    settings.dynamicThemeOverride in DYNAMIC_THEME_CATALOG
+  ) {
     activeTheme = settings.dynamicThemeOverride;
     isUsingDynamic = true;
   } else if (settings.dynamicThemesEnabled && activeThemes.length > 0) {
@@ -412,6 +437,7 @@ export function resolveActiveTheme(
     activeThemes,
     detectedDynamic,
     isUsingDynamic,
+    isManualOverrideActive,
     isDarkResolved,
   };
 }

@@ -7,7 +7,7 @@ import {
   DynamicThemeId,
   UpdateProgress,
 } from '../types/calendar';
-import { DYNAMIC_THEME_CATALOG } from '../utils/themes';
+import { DYNAMIC_THEME_CATALOG, isManualThemeOverrideActive } from '../utils/themes';
 import {
   formatUpdateEtaText,
   getEffectiveAppVersion,
@@ -439,13 +439,14 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
               <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 {t.liveThemesTitle}
               </span>
-              {settings.dynamicThemeOverride !== null ? (
+              {isManualThemeOverrideActive(settings, todayIso) ? (
                 <button
                   type="button"
                   onClick={() =>
                     onUpdateSettings({
                       dynamicThemeOverride: null,
                       dynamicThemeOverrideDate: null,
+                      lockDynamicTheme: false,
                     })
                   }
                   className="text-[10px] font-semibold text-[var(--accent-primary)] hover:underline"
@@ -466,7 +467,7 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
                 onClick={() =>
                   onUpdateSettings({
                     dynamicThemeOverride: 'light',
-                    dynamicThemeOverrideDate: null,
+                    dynamicThemeOverrideDate: todayIso,
                   })
                 }
                 className={`flex flex-col items-center gap-1 rounded-xl py-2 px-1 text-center transition-all ${
@@ -484,6 +485,9 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
               {quickThemes.map((id) => {
                 const meta = DYNAMIC_THEME_CATALOG[id];
                 const isSelected = activeTheme === id || blendedTheme === id;
+                const isClearingOverride =
+                  isManualThemeOverrideActive(settings, todayIso) &&
+                  settings.dynamicThemeOverride === id;
                 return (
                   <button
                     key={id}
@@ -491,8 +495,11 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
                     title={lang === 'fa' ? meta.titleFa : meta.titleEn}
                     onClick={() =>
                       onUpdateSettings({
-                        dynamicThemeOverride: settings.dynamicThemeOverride === id ? null : id,
-                        dynamicThemeOverrideDate: null,
+                        dynamicThemeOverride: isClearingOverride ? null : id,
+                        dynamicThemeOverrideDate: isClearingOverride ? null : todayIso,
+                        lockDynamicTheme: isClearingOverride
+                          ? false
+                          : settings.lockDynamicTheme,
                       })
                     }
                     className={`flex flex-col items-center gap-1 rounded-xl py-2 px-1 text-center transition-all ${

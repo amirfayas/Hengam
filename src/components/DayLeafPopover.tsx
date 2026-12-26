@@ -666,7 +666,7 @@ export const DayLeafPopover: React.FC<DayLeafPopoverProps> = ({
                     <span className="flex min-w-0 items-center gap-1.5">
                       <CategoryIcon
                         category={ev.category}
-                        className="h-3 w-3 shrink-0 text-[var(--accent-primary)]"
+                        className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]"
                       />
                       <span
                         dir="auto"

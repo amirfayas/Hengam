@@ -259,16 +259,16 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
   const primarySymbol = resolvedPrimarySymbol?.kind;
 
   return (
-    <div className="hengam-paper-wrap flex w-full justify-center py-1">
-      <div className="relative w-full max-w-[356px] sm:max-w-[388px]">
+    <div className="hengam-paper-wrap flex w-full justify-center">
+      <div className="relative mx-auto w-full max-w-[388px]">
         {/* Layered stacked physical paper pad depth underneath */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-3 -bottom-2.5 top-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--paper-stack-2)] shadow-sm transition-transform duration-300"
+          className="pointer-events-none absolute inset-x-3 -bottom-2 top-2.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--paper-stack-2)] shadow-sm transition-transform duration-300"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-1.5 -bottom-1.5 top-1.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--paper-stack-1)] shadow-sm transition-transform duration-300"
+          className="pointer-events-none absolute inset-x-1.5 -bottom-1 top-1.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--paper-stack-1)] shadow-sm transition-transform duration-300"
         />
 
         {/* Square Physical Tear-Off Paper Leaf */}
@@ -296,24 +296,24 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
               aria-hidden="true"
               className="hengam-torn-top-edge h-[5px] w-full opacity-55"
             />
-            <div className="flex items-center justify-between gap-2 bg-[var(--bg-subtle)]/70 px-4 sm:px-5 pt-2 pb-2.5">
+            <div className="flex items-center justify-between gap-2 bg-[var(--bg-subtle)]/70 px-3.5 pt-2 pb-2">
               {/* Tear-off Ring Eyelets + Today Badge */}
-              <div className="flex items-center gap-2 text-xs font-semibold">
-                <span className="inline-flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1">
                   <span
                     aria-hidden="true"
-                    className="h-2.5 w-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-inner"
+                    className="h-2 w-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-inner"
                   />
                   <span
                     aria-hidden="true"
-                    className="h-2.5 w-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-inner"
+                    className="h-2 w-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-inner"
                   />
                 </span>
                 {activeTheme && activeTheme in DYNAMIC_THEME_CATALOG && (
                   <span className="inline-flex items-center gap-1 shrink-0">
-                    <ThemeEmblemIcon theme={activeTheme} className="w-4 h-4 shrink-0" />
+                    <ThemeEmblemIcon theme={activeTheme} className="w-3.5 h-3.5 shrink-0" />
                     {blendedTheme && (
-                      <ThemeEmblemIcon theme={blendedTheme} className="w-3.5 h-3.5 shrink-0 opacity-90" />
+                      <ThemeEmblemIcon theme={blendedTheme} className="w-3 h-3 shrink-0 opacity-90" />
                     )}
                   </span>
                 )}
@@ -321,19 +321,19 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
               </div>
 
               {/* Compact Local Clock + Weather on Tear-Off Strip */}
-              <div className="flex items-center gap-2 text-[11px] font-semibold tabular-nums text-[var(--text-primary)]">
+              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold tabular-nums text-[var(--text-primary)]">
                 <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
-                  <ClockIcon className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <ClockIcon className="w-3 h-3 text-[var(--accent-primary)]" />
                   <span className="font-mono-tabular text-[var(--text-primary)]">{formattedClock}</span>
                 </span>
                 {weather && (
                   <>
                     <span className="text-[var(--border-strong)]" aria-hidden="true">·</span>
                     <span
-                      className="inline-flex items-center gap-1"
+                      className="inline-flex items-center gap-0.5"
                       title={lang === 'fa' ? weather.cityFa : weather.cityEn}
                     >
-                      <WeatherIcon condition={weather.condition} className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                      <WeatherIcon condition={weather.condition} className="w-3 h-3 text-[var(--accent-primary)]" />
                       <span>
                         {localizeDigits(formatTemperature(weather.tempC, settings.tempUnit), lang)}°
                         {settings.tempUnit}
@@ -345,20 +345,20 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
             </div>
 
             {/* Perforated Dotted Tear Line */}
-            <div className="hengam-perforation-line h-[5px] w-full" aria-hidden="true" />
+            <div className="hengam-perforation-line h-[4px] w-full" aria-hidden="true" />
           </div>
 
           {/* Corner Theme Accent */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-11 end-2 z-0 opacity-85"
+            className="pointer-events-none absolute top-9 end-1.5 z-0 opacity-85"
           >
-            <HeroCornerAccent activeTheme={activeTheme} />
+            <HeroCornerAccent activeTheme={activeTheme} compact />
           </div>
 
           {/* Center Parallax Paper-Leaf Typography */}
-          <div className="hengam-paper-parallax relative z-10 my-auto flex flex-col items-center px-4 text-center">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide">
+          <div className="hengam-paper-parallax relative z-10 my-auto flex flex-col items-center px-3.5 text-center">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide">
               <span className={isTodayHoliday ? 'text-[var(--holiday-text)]' : 'text-[var(--text-secondary)]'}>
                 {weekdayName}
               </span>
@@ -368,23 +368,23 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
             </div>
 
             <div
-              className={`mt-1 text-[4.5rem] sm:text-[5.2rem] font-bold leading-none tracking-tight tabular-nums ${
+              className={`mt-1 text-[4.15rem] sm:text-[4.6rem] font-bold leading-none tracking-tight tabular-nums ${
                 isTodayHoliday ? 'text-[var(--holiday-text)]' : 'text-[var(--text-primary)]'
               }`}
             >
               {localizeDigits(todayJ.jd, lang)}
             </div>
 
-            <div className="mt-1.5 text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)]">
+            <div className="mt-1 text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
               {monthName} {localizeDigits(todayJ.jy, lang)}
             </div>
 
             {/* Complementary Calendars (Imperial, Gregorian, Hijri Qamari) */}
             {(settings.showImperial || settings.showGregorian || settings.showHijri) && (
-              <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-secondary)] tabular-nums">
+              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[10.5px] leading-snug text-[var(--text-secondary)] tabular-nums">
                 {settings.showImperial && (
                   <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)]">
-                    <ImperialCrownIcon className="w-3 h-3 text-[var(--accent-primary)]" />
+                    <ImperialCrownIcon className="w-2.5 h-2.5 text-[var(--accent-primary)]" />
                     <span>{formatImperialFull(todayIso, lang)}</span>
                   </span>
                 )}
@@ -404,10 +404,10 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
             )}
 
             {/* Today's Holidays, Events & Great Figures */}
-            <div className="mt-2.5 max-w-full space-y-1 px-1">
+            <div className="mt-1.5 max-w-full space-y-0.5 px-1">
               {todayHolidays.length > 0 ? (
                 <p
-                  className={`line-clamp-2 text-[11.5px] font-semibold leading-snug ${
+                  className={`line-clamp-2 text-[11px] font-semibold leading-snug ${
                     isTodayHoliday ? 'text-[var(--holiday-text)]' : 'text-[var(--observance-text)]'
                   }`}
                 >
@@ -417,11 +417,11 @@ export const TodayHeroCard: React.FC<TodayHeroCardProps> = ({
                     .join(' · ')}
                 </p>
               ) : (
-                <p className="text-[11px] text-[var(--text-muted)]">{t.noHolidaysToday}</p>
+                <p className="text-[10.5px] text-[var(--text-muted)]">{t.noHolidaysToday}</p>
               )}
 
               {todayGreatFigures.length > 0 && !todayHolidays.some((h) => h.id === todayGreatFigures[0].id) && (
-                <p className="truncate text-[10.5px] font-medium text-[var(--accent-secondary)]">
+                <p className="truncate text-[10px] font-medium text-[var(--accent-secondary)]">
                   {t.greatFigureLabel}: {lang === 'fa' ? todayGreatFigures[0].nameFa : todayGreatFigures[0].nameEn}
                 </p>
               )}

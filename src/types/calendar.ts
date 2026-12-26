@@ -226,6 +226,7 @@ export interface AppSettings {
   defaultLightApplied?: boolean;
   v2DefaultsApplied?: boolean;
   v2ThemeWindowsApplied?: boolean;
+  v2AutoThemeFixApplied?: boolean;
 }
 
 export interface HengamNotification {

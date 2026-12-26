@@ -68,6 +68,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultLightApplied: true,
   v2DefaultsApplied: true,
   v2ThemeWindowsApplied: true,
+  v2AutoThemeFixApplied: true,
 };
 
 export function normalizePersistedState(
@@ -106,6 +107,7 @@ export function normalizePersistedState(
     holidayOriginsEnabled: {
       ...DEFAULT_SETTINGS.holidayOriginsEnabled,
       ...(parsed.settings?.holidayOriginsEnabled || {}),
+      usInternational: parsed.settings?.holidayOriginsEnabled?.usInternational ?? true,
       sportsEvents: parsed.settings?.holidayOriginsEnabled?.sportsEvents ?? true,
       greatFigures: parsed.settings?.holidayOriginsEnabled?.greatFigures ?? true,
       personalEvents: parsed.settings?.holidayOriginsEnabled?.personalEvents ?? true,
@@ -133,6 +135,15 @@ export function normalizePersistedState(
     mergedSettings.dynamicThemeOverrideDate = null;
     mergedSettings.lockDynamicTheme = false;
     mergedSettings.v2ThemeWindowsApplied = true;
+  }
+
+  if (!parsed.settings?.v2AutoThemeFixApplied) {
+    if (!mergedSettings.lockDynamicTheme) {
+      mergedSettings.dynamicThemeOverride = null;
+      mergedSettings.dynamicThemeOverrideDate = null;
+    }
+    mergedSettings.dynamicThemesEnabled = true;
+    mergedSettings.v2AutoThemeFixApplied = true;
   }
 
   return {

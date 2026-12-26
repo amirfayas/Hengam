@@ -140,6 +140,10 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
             const dayOccasions = getCustomOccasionsForCell(cell);
             const cellSymbol = resolvePrimaryDaySymbol(holidays, dayEvents, dayOccasions);
 
+            const visibleHolidays = holidays.slice(0, 1);
+            const visibleOccasions = dayOccasions.slice(0, 1);
+            const visibleEventsList = dayEvents.slice(0, holidays.length > 0 ? 1 : 2);
+
             return (
               <button
                 key={cell.iso}
@@ -148,31 +152,31 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                 onClick={() => onSelectDate(cell.iso)}
                 className={`group relative flex ${
                   isCompact
-                    ? 'min-h-[68px] sm:min-h-[82px] lg:min-h-[90px] p-1 sm:p-1.5'
-                    : 'min-h-[78px] sm:min-h-[98px] lg:min-h-[110px] p-1.5 sm:p-2'
+                    ? 'min-h-[66px] sm:min-h-[78px] lg:min-h-[86px] p-1 sm:p-1.5'
+                    : 'min-h-[76px] sm:min-h-[92px] lg:min-h-[102px] p-1.5 sm:p-2'
                 } flex-col justify-between border-b border-e border-[var(--border-hairline)] text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring-focus)] ${
                   isToday && !isSelected ? 'hengam-today-cell' : ''
                 } ${
                   isSelected
                     ? 'bg-[var(--accent-soft)]'
                     : hasOfficial && cell.isCurrentMonth
-                    ? 'bg-[var(--holiday-bg)]/50 hover:bg-[var(--holiday-bg)]/80'
+                    ? 'bg-[var(--holiday-bg)]/55 hover:bg-[var(--holiday-bg)]/85'
                     : sportHoliday && cell.isCurrentMonth
                     ? 'hengam-sport-cell hover:bg-[var(--accent-soft)]'
-                    : 'hover:bg-[var(--bg-subtle)]/70'
+                    : 'hover:bg-[var(--bg-subtle)]/75'
                 } ${!cell.isCurrentMonth ? 'opacity-40' : ''}`}
               >
-                {/* Top Row: Jalali day (RED when holiday) + Event Symbol Icon + Secondary dates */}
+                {/* Top Row: Jalali day (RED when holiday) + Day Event Symbol + Secondary dates */}
                 <div className="flex w-full items-start justify-between gap-1">
                   <div className="flex items-center gap-1">
                     <span
                       className={`tabular-nums inline-flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[13px] sm:text-sm font-bold ${
                         hasOfficial
                           ? isToday
-                            ? 'bg-[var(--holiday-bg)] text-[var(--holiday-text)] ring-1 ring-[var(--holiday-text)] shadow-sm'
+                            ? 'bg-[var(--holiday-bg)] text-[var(--holiday-text)] ring-1 ring-[var(--holiday-text)]'
                             : 'text-[var(--holiday-text)]'
                           : isToday
-                          ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-sm'
+                          ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
                           : 'text-[var(--text-primary)]'
                       }`}
                     >
@@ -180,10 +184,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                     </span>
 
                     {cellSymbol && (
-                      <span
-                        title={lang === 'fa' ? cellSymbol.labelFa : cellSymbol.labelEn}
-                        className="inline-flex items-center justify-center"
-                      >
+                      <span title={lang === 'fa' ? cellSymbol.labelFa : cellSymbol.labelEn}>
                         <DayEventSymbolIcon
                           kind={cellSymbol.kind}
                           className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
@@ -216,9 +217,9 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                   )}
                 </div>
 
-                {/* Middle/Bottom: Compact Holiday & Event lines (desktop) + dots (xs) */}
+                {/* Middle/Bottom: Illustrated Holiday & Event lines (desktop) + bars (xs) */}
                 <div className="mt-1 flex w-full flex-col gap-0.5 overflow-hidden">
-                  {holidays.slice(0, 1).map((h) => (
+                  {visibleHolidays.map((h) => (
                     <span
                       key={h.id}
                       className={`hidden md:block truncate text-[11px] leading-tight font-medium ${
@@ -234,7 +235,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                       {lang === 'fa' ? h.titleFa : h.titleEn}
                     </span>
                   ))}
-                  {dayOccasions.slice(0, 1).map((occ) => (
+                  {visibleOccasions.map((occ) => (
                     <span
                       key={occ.id}
                       className="hidden md:block truncate text-[11px] leading-tight font-medium text-[var(--accent-primary)]"
@@ -242,16 +243,16 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                       {lang === 'fa' ? occ.titleFa : occ.titleEn}
                     </span>
                   ))}
-                  {dayEvents.slice(0, holidays.length > 0 ? 1 : 2).map((ev) => (
+                  {visibleEventsList.map((ev) => (
                     <span
                       key={ev.id}
                       dir="auto"
-                      className="hidden md:block truncate rounded px-1 py-0.5 text-[11px] leading-tight bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                      className="hidden md:flex items-center gap-1 truncate rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10.5px] leading-tight text-[var(--text-primary)]"
                     >
                       <span className="opacity-65 tabular-nums">
                         {localizeDigits(ev.startTime, lang)}
-                      </span>{' '}
-                      {ev.title}
+                      </span>
+                      <span className="truncate">{ev.title}</span>
                     </span>
                   ))}
 
@@ -387,13 +388,13 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                       e.stopPropagation();
                       onEditEvent(ev);
                     }}
-                    className="flex flex-col items-start rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2 text-start transition-colors hover:border-[var(--border-strong)]"
+                    className="flex flex-col items-start rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 p-2 text-start transition-colors hover:border-[var(--border-strong)]"
                   >
                     <div className="flex w-full items-center justify-between gap-1 text-[11px] text-[var(--text-muted)] tabular-nums">
                       <span>{localizeDigits(`${ev.startTime}–${ev.endTime}`, lang)}</span>
                       <CategoryIcon category={ev.category} className="w-3 h-3" />
                     </div>
-                    <div dir="auto" className="mt-0.5 w-full truncate text-xs font-medium text-[var(--text-primary)]">
+                    <div dir="auto" className="mt-1 w-full truncate text-xs font-medium text-[var(--text-primary)]">
                       {ev.title}
                     </div>
                   </button>
@@ -481,7 +482,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                     key={ev.id}
                     type="button"
                     onClick={() => onEditEvent(ev)}
-                    className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                    className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                   >
                     <CategoryIcon category={ev.category} className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                     <span dir="auto">{ev.title}</span>
