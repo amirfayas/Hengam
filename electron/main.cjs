@@ -33,21 +33,58 @@ function getLocalShellVersion() {
   return 1;
 }
 
-function getPortableDataDir() {
+function migrateLegacyPortableDataDirIfNeeded(userDataDir) {
   const portableDir = process.env.PORTABLE_EXECUTABLE_DIR;
-  if (portableDir) {
-    try {
-      const dir = path.join(portableDir, 'hengam-data');
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      fs.accessSync(dir, fs.constants.W_OK);
-      return dir;
-    } catch {
-      // Fall back to userData if exe directory is read-only
+  if (!portableDir) return;
+
+  try {
+    const legacyDir = path.join(portableDir, 'hengam-data');
+    if (!fs.existsSync(legacyDir) || path.resolve(legacyDir) === path.resolve(userDataDir)) {
+      return;
     }
+
+    const legacyState = path.join(legacyDir, 'hengam-state.json');
+    const targetState = path.join(userDataDir, 'hengam-state.json');
+    if (fs.existsSync(legacyState) && !fs.existsSync(targetState)) {
+      fs.copyFileSync(legacyState, targetState);
+    }
+
+    const legacyMarker = path.join(legacyDir, 'shell-icon-ver.txt');
+    const targetMarker = path.join(userDataDir, 'shell-icon-ver.txt');
+    if (fs.existsSync(legacyMarker) && !fs.existsSync(targetMarker)) {
+      fs.copyFileSync(legacyMarker, targetMarker);
+    }
+
+    const legacyBackups = path.join(legacyDir, 'backups');
+    if (fs.existsSync(legacyBackups)) {
+      const targetBackups = path.join(userDataDir, 'backups');
+      if (!fs.existsSync(targetBackups)) {
+        fs.mkdirSync(targetBackups, { recursive: true });
+      }
+      for (const name of fs.readdirSync(legacyBackups)) {
+        if (!name.endsWith('.json')) continue;
+        const src = path.join(legacyBackups, name);
+        const dst = path.join(targetBackups, name);
+        if (!fs.existsSync(dst)) {
+          fs.copyFileSync(src, dst);
+        }
+      }
+    }
+  } catch {
+    // Ignore non-critical legacy migration issues
   }
-  return app.getPath('userData');
+}
+
+function getPortableDataDir() {
+  const userDataDir = app.getPath('userData');
+  try {
+    if (!fs.existsSync(userDataDir)) {
+      fs.mkdirSync(userDataDir, { recursive: true });
+    }
+  } catch {
+    // ignore mkdir errors
+  }
+  return userDataDir;
 }
 
 function getStateFilePath() {
@@ -212,6 +249,7 @@ if (!gotLock) {
       callback({ responseHeaders: details.responseHeaders });
     });
 
+    migrateLegacyPortableDataDirIfNeeded(getPortableDataDir());
     createWindow();
     refreshDesktopExecutableIconIfNeeded();
 
